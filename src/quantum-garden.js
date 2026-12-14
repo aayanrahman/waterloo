@@ -1,7 +1,5 @@
 import { groveContact } from "./rock-planting.js";
 import { textures as t } from "./build";
-import { scienceGrade } from "./earth-grade.js";
-import { Float32BufferAttribute, Vector3 } from "three";
 
 // Local coordinates along and across the wisteria walk. The long campus
 // path from the MC undercroft crosses it between the last two frames.
@@ -35,6 +33,7 @@ const gardenTrees = [
 // The numbered locations follow the museum map. QNC.blend holds the
 // individual stones, bronze plaques, pergola timbers and cedar seating.
 // Each entry gives centre x and z, width, depth, height and yaw in radians.
+// The optional last value is the signed base height baked into both meshes.
 export const specimens = [
   // 1
   [47.823, -34.401, 1.65, 1.02, 1.12, -1.29],
@@ -76,9 +75,9 @@ export const specimens = [
   [69.87, -2.461, 1.944, 0.942, 0.591, 0.214],
   [71.103, -4.312, 1.72, 1.235, 0.926, -0.263],
   [73.171, -2.388, 1.76, 0.864, 0.818, 0.326],
-  [74.965, -3.762, 1.118, 0.882, 0.611, 0.689],
-  [76.697, -3.216, 1.272, 0.923, 0.938, -0.079],
-  [78.012, -1.928, 1.804, 0.991, 0.561, 0.125],
+  [74.965, -3.762, 1.118, 0.882, 0.611, 0.689, -0.235],
+  [76.697, -3.216, 1.272, 0.923, 0.938, -0.079, -0.784],
+  [78.012, -1.928, 1.804, 0.991, 0.561, 0.125, -1.221],
   [71.772, -8.325, 1.571, 1.0, 0.723, 2.461],
   // 42
   [67.985, -10.158, 1.839, 1.323, 0.885, -0.326],
@@ -146,57 +145,6 @@ const seats = [
   [73.797, -40.227, 0.39],
   [56.385, 7.482, 3.108],
 ];
-// QNC.blend sets every stone at datum, but the last few on the walk stand
-// where the ground has started to fall towards the Science court.
-function sink(x, z) {
-  const y = scienceGrade(x, z) ?? 0;
-  return y < -0.2 ? y : 0;
-}
-
-const stonework = new Set([
-  "Garden specimens",
-  "Inscribed bronze",
-  "Bronze patina",
-  "Embossed brass",
-]);
-
-// Lower those stones and their plaques in the loaded QNC model. Call before
-// its materials are replaced, while they still carry the Blender names.
-export function seatSpecimens(scene) {
-  const p = new Vector3();
-  scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
-    if (!o.isMesh || !stonework.has(o.material.name)) return;
-    const source = o.geometry.getAttribute("position");
-    const moved = new Float32BufferAttribute(source.count * 3, 3);
-    const inverse = o.matrixWorld.clone().invert();
-    for (let i = 0; i < source.count; i++) {
-      p.fromBufferAttribute(source, i).applyMatrix4(o.matrixWorld);
-      let drop = 0,
-        best = 1;
-      for (const [x, z, w, d, , a] of specimens) {
-        const c = Math.cos(a),
-          s = Math.sin(a);
-        const u = (p.x - x) * c - (p.z - z) * s,
-          v = (p.x - x) * s + (p.z - z) * c;
-        const reach = Math.hypot(u / (w * 0.7), v / (d * 0.7));
-        if (reach < best) {
-          best = reach;
-          drop = sink(x, z);
-        }
-      }
-      p.y += drop;
-      p.applyMatrix4(inverse);
-      moved.setXYZ(i, p.x, p.y, p.z);
-    }
-    // The packed source positions are unsigned and cannot go lower.
-    o.geometry = o.geometry.clone();
-    o.geometry.setAttribute("position", moved);
-    o.geometry.computeBoundingBox();
-    o.geometry.computeBoundingSphere();
-  });
-}
-
 function footprint(b, x, z, w, d, h, a, y = 0) {
   const dx = Math.cos(a) * (w - d) * 0.5;
   const dz = -Math.sin(a) * (w - d) * 0.5;
@@ -211,7 +159,7 @@ export function rockGarden(b, data) {
   data.trees.push(...gardenTrees);
   for (const [x, z, , size] of gardenTrees)
     groveContact(b, x, z, size * 6, size * 5.7, 0.012);
-  for (const rock of specimens) footprint(b, ...rock, sink(rock[0], rock[1]));
+  for (const rock of specimens) footprint(b, ...rock);
   for (const [x, z, a] of seats) {
     footprint(b, x, z, 2.05, 0.747, 0.94, a);
     const dx = Math.cos(a) * 1.314,
