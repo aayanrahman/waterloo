@@ -4,6 +4,7 @@ import {
   parkCos,
   parkCrossHeight,
 } from "./ion-park.js";
+import { parkGrade } from "./park-grade.js";
 
 // These placements refer to the matching sections of ION-Park.blend. Keep
 // the wide opening in the anchor and the staggered reader faces accessible.
@@ -324,12 +325,12 @@ function parkPaving(b, t) {
   ]) {
     const frame = (u, h, v) => {
       const [x, z] = at(s + u * dir, r + v);
-      return [x, h, z];
+      return [x, (parkGrade(x, z) ?? 0) + h, z];
     };
     for (const v of [-3.66, 3.66]) {
-      b.tube(frame(0, 0.01, v), frame(0, 2.44, v), 0.091, 0xeae7dc);
+      b.tube(frame(0, -0.03, v), frame(0, 2.44, v), 0.091, 0xeae7dc);
       b.tube(frame(0, 2.44, v), frame(1.23, 1.865, v), 0.047, 0xd9dcdb);
-      b.tube(frame(1.23, 1.865, v), frame(1.79, 0.03, v), 0.044, 0xd9dcdb);
+      b.tube(frame(1.23, 1.865, v), frame(1.79, -0.03, v), 0.044, 0xd9dcdb);
     }
     b.tube(frame(0, 2.44, -3.66), frame(0, 2.44, 3.66), 0.09, 0xeae7dc);
   }

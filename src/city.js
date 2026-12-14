@@ -14,7 +14,11 @@ import { treeBatches } from "./grounds.js";
 import { distanceBatches } from "./detail.js";
 
 function tileHeight(x, z) {
-  if (z >= 550) return parkGrade(x, z) ?? 0;
+  if (z >= 525) {
+    const park = parkGrade(x, z);
+    if (park !== undefined) return park;
+    if (z >= 550) return 0;
+  }
   return x > 642 ? eastGrade(x, z) ?? 0 : 0;
 }
 
