@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Raycaster, Vector3 } from "three";
+import { Raycaster, ShaderLib, Vector3 } from "three";
 import { offlineWorld } from "../scripts/offline-world.mjs";
 import { parkBridges, boardwalks, faceGrade, parkGrade, parkTerrain } from "../src/park-grade.js";
 import { parkTrails } from "../src/park-trail-network.js";
@@ -75,6 +75,49 @@ test("Laurel stays paved past the promenade, garden and playground walks", () =>
   assert.ok(Number.isFinite(faceGrade(faces.path, 742.23, 860.29)));
   assert.ok(Number.isFinite(faceGrade(faces.path, 889.77, 970.1)));
   assert.ok(Number.isFinite(faceGrade(faces.gravel, 987.61, 939.3)));
+});
+
+test("Waterloo Park grass wears at shared path edges and leaves open lawn clear", async () => {
+  const { world, textures } = await offlineWorld();
+  const { points, faces } = parkTerrain();
+  const key = (x, z) => Math.round(x * 100) + "," + Math.round(z * 100);
+  const edges = new Set();
+  for (const kind of ["path", "trail", "walk", "gravel", "sand"])
+    for (const id of faces[kind]) edges.add(key(...points[id]));
+
+  let worn = 0,
+    clear = 0,
+    seats = 0,
+    field = 0;
+  world.group.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const { position, grassMask } = mesh.geometry.attributes;
+    if (mesh.name !== "Waterloo Park · grass") {
+      assert.equal(grassMask, undefined);
+      return;
+    }
+    assert.equal(grassMask.count, position.count);
+    for (let i = 0; i < position.count; i++) {
+      if (!grassMask.getW(i)) continue;
+      const atEdge = edges.has(key(position.getX(i), position.getZ(i)));
+      assert.equal(grassMask.getX(i), Number(atEdge));
+      if (atEdge) worn++;
+      else if (grassMask.getY(i)) seats++;
+      else clear++;
+      if (grassMask.getZ(i)) field++;
+    }
+  });
+  assert.ok(worn && clear && seats && field);
+
+  const park = world.group.getObjectByName("Waterloo Park · grass").material;
+  const shader = { ...ShaderLib.standard };
+  park.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /float lawnPatch/);
+  assert.match(shader.fragmentShader, /vGrassMask/);
+  assert.notEqual(
+    park.customProgramCacheKey(),
+    textures.grass.customProgramCacheKey(),
+  );
 });
 
 test("Waterloo Park arrivals, south bank and eight water crossings stay walkable", async () => {

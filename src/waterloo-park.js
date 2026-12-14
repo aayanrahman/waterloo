@@ -11,6 +11,7 @@ import {
   boardwalks,
   boardwalkWidth,
   faceGrade,
+  inWaterlooPark,
   parkArea,
   parkBridges,
   parkGrade,
@@ -41,8 +42,70 @@ const surfaces = {
   marsh: ["humus", 1.1, 1.13, 0.81],
   water: ["water", 0.72, 1.35, 2.42],
 };
+
+function grassWear(points, faces) {
+  const edge = new Uint8Array(points.length);
+  const busy = new Uint8Array(points.length);
+  for (const kind of ["path", "trail", "walk", "gravel", "sand"])
+    for (const id of faces[kind]) edge[id] = 255;
+  for (const id of faces.sand) busy[id] = 255;
+
+  // Bench and picnic-table collision capsules, including the Eby play areas.
+  const seats = [];
+  for (const [, , radius, , chains] of parkWalls) {
+    if (radius !== 0.222 && radius !== 0.495) continue;
+    for (const [x, z, u, v] of chains) seats.push([(x + u) / 2, (z + v) / 2]);
+  }
+  for (let id = 0; id < points.length; id++) {
+    const [x, z] = points[id];
+    for (const [u, v] of seats) {
+      const d2 = (x - u) ** 2 + (z - v) ** 2;
+      if (d2 < 16) busy[id] = Math.max(busy[id], 255 - 12 * d2);
+    }
+  }
+  return { edge, busy };
+}
+
+function parkGrass(lawn) {
+  return (shader) => {
+    lawn(shader);
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      `attribute vec4 grassMask;
+       varying vec4 vGrassMask;
+       void main() {
+         vGrassMask = grassMask;`,
+    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying vec4 vGrassMask;\nvoid main() {")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         // Rotate the broad patches off the grid of the existing lawn tint.
+         float broad = lawnNoise(mat2(.021, .015, -.015, .021) * lawn);
+         float fleck = lawnNoise(lawn * .83);
+         float dry = .58 * broad + .32 * lawnPatch + .10 * fleck;
+         vec3 tint = mix(vec3(.55, .84, 1.48), vec3(1.24, 1.02, 1.06),
+                         smoothstep(.29, .79, dry));
+         // A full mowing cycle covers two 3.5 m passes on the sports fields.
+         tint *= 1. + .032 * vGrassMask.b * sin(lawn.x * .898);
+
+         // Keep the falloff steep on long survey triangles. Sand and seating
+         // get broader scuffs, with gaps even along a continuous path edge.
+         float traffic = max(smoothstep(.72, 1., vGrassMask.r), vGrassMask.g);
+         float worn = traffic * smoothstep(.14, .82, fleck);
+         float brown = .55 * smoothstep(.73, .89, dry);
+         vec3 base = diffuseColor.rgb;
+         vec3 earth = dot(base, vec3(.3, .6, .1)) * vec3(1.04, .72, .42);
+         vec3 grass = mix(base * tint, earth, max(worn, brown));
+         diffuseColor.rgb = mix(base, grass, vGrassMask.a);`,
+      );
+  };
+}
+
 function drawTerrain(b, t) {
   const { points, faces } = parkTerrain();
+  const { edge, busy } = grassWear(points, faces);
   const sheets = new Map(),
     materials = new Map();
   for (const [kind, row] of Object.entries(faces)) {
@@ -51,7 +114,10 @@ function drawTerrain(b, t) {
     if (!material) {
       const source = t[type];
       material = source.clone();
-      material.onBeforeCompile = source.onBeforeCompile;
+      material.onBeforeCompile =
+        type === "grass"
+          ? parkGrass(source.onBeforeCompile)
+          : source.onBeforeCompile;
       material.vertexColors = true;
       material.name = "Waterloo Park · " + type;
       materials.set(type, material);
@@ -65,6 +131,7 @@ function drawTerrain(b, t) {
           p: [],
           uv: [],
           colour: [],
+          grassMask: type === "grass" ? [] : null,
           indices: [],
           seen: new Map(),
           material,
@@ -83,16 +150,29 @@ function drawTerrain(b, t) {
           const scale = t[type].userData.scale;
           batch.uv.push(u / scale, v / scale);
           batch.colour.push(r, g, blue);
+          // The survey extends beyond the park to the campus street margins.
+          if (batch.grassMask)
+            batch.grassMask.push(
+              edge[id],
+              busy[id],
+              kind === "field" ? 255 : 0,
+              inWaterlooPark(u, v) ? 255 : 0,
+            );
         }
         batch.indices.push(n);
       }
     }
   }
-  for (const { p, uv, colour, indices, material } of sheets.values()) {
+  for (const { p, uv, colour, grassMask, indices, material } of sheets.values()) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(p, 3));
     geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     geometry.setAttribute("color", new T.Float32BufferAttribute(colour, 3));
+    if (grassMask)
+      geometry.setAttribute(
+        "grassMask",
+        new T.Uint8BufferAttribute(grassMask, 4, true),
+      );
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
