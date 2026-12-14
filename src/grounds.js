@@ -27,6 +27,8 @@ import { rockCourt } from "./rock-court.js";
 import { sitePath } from "./m4-site.js";
 import { parkArea, parkGrade, joinSouthPark } from "./park-grade.js";
 import { waterlooPark } from "./waterloo-park.js";
+import { parkTreeModel } from "./park-tree-models.js";
+import { parkTreeCellSize, parkTreeVariation } from "./park-tree-species.js";
 import { needlesGround } from "./needles-ground.js";
 import { needlesGrade, needlesCut } from "./needles-grade.js";
 import { southTrees } from "./south-trees.js";
@@ -803,16 +805,22 @@ export function forest(world, data, models) {
   const trees = data.trees;
   for (const [x, z, species, size, angle, soil] of trees) {
     if (x === 9.95 && z === -148.89) continue;
+    const variation = parkTreeVariation(species, x, z);
+    const cell = variation ? parkTreeCellSize : 70;
     const k =
-      Math.floor(x / 70) +
+      Math.floor(x / cell) +
       "," +
-      Math.floor(z / 70) +
+      Math.floor(z / cell) +
       "," +
       (species ?? Math.floor(rand() * 3));
     if (!groups.has(k)) groups.set(k, []);
     const m = new T.Matrix4()
       .makeRotationY(angle ?? rand() * PI * 2)
-      .scale(new T.Vector3().setScalar(size ?? 0.59 + rand() * 0.42))
+      .scale(
+        new T.Vector3(...(variation?.scale ?? [1, 1, 1])).multiplyScalar(
+          size ?? 0.59 + rand() * 0.42,
+        ),
+      )
       .setPosition(
         x,
         x > 345 && x < 367 && z > -28 && z < 17
@@ -838,11 +846,16 @@ export function forest(world, data, models) {
               0),
         z,
       );
+    m.parkTint = variation?.tint;
     groups.get(k).push(m);
     const base = m.elements[13];
     world.walls
       .between(base - 0.42, base + 4.092)
-      .add([x, z], [x, z], species === 3 ? 0.562 : 0.18);
+      .add(
+        [x, z],
+        [x, z],
+        species === 3 || species === "park-willow" ? 0.562 : 0.18,
+      );
   }
   for (const batch of treeBatches(groups, models)) {
     world.group.add(batch);
@@ -854,7 +867,8 @@ export function forest(world, data, models) {
 export function treeBatches(groups, models) {
   const batches = [];
   for (const [k, list] of groups) {
-    const model = models[+k.split(",")[2]].scene;
+    const kind = k.split(",")[2];
+    const model = parkTreeModel(kind, models, tx) ?? models[+kind].scene;
     model.updateMatrixWorld(true);
     const batch = new T.Group();
     batch.name = "Trees";
@@ -890,9 +904,11 @@ export function treeBatches(groups, models) {
         };
       }
       const mesh = new T.InstancedMesh(o.geometry, o.material, list.length);
-      list.forEach((m, i) =>
-        mesh.setMatrixAt(i, m.clone().multiply(uwpCrown(m, o) ?? pineCrown(m, o))),
-      );
+      list.forEach((m, i) => {
+        mesh.setMatrixAt(i, m.clone().multiply(uwpCrown(m, o) ?? pineCrown(m, o)));
+        if (m.parkTint && /leaves|needles/.test(o.material.name))
+          mesh.setColorAt(i, new T.Color().setRGB(...m.parkTint));
+      });
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();

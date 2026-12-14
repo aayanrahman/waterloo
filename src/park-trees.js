@@ -1,8 +1,11 @@
+import { assignParkSpecies, parkTreeVariation } from "./park-tree-species.js";
+
 // City tree survey, thinned to the dominant crowns. The wooded creek
 // also uses the canopy peaks in CanElevation. Rows give x, z, species
-// and uniform scale. Use the existing distance batches and trunk solids.
+// and uniform scale. The legacy index is a model hint, not a botanical ID.
+// Species metadata is joined separately; retain these positions and sizes.
 // prettier-ignore
-const trees=[
+export const parkTreeRows=[
   // Rink frontage, stadium gate and the wooded slope east of the station.
   [605.6,495.5,0,0.51],[642.8,487.7,0,0.61],[706.2,473.7,0,0.77],[723.9,470.2,1,0.69],[743.4,465.9,0,0.79],
   [752.3,464.3,0,0.88],[773.8,459.5,0,0.79],[789.3,455.9,0,0.76],[825.4,449.9,0,0.58],[846.1,445.6,1,0.54],
@@ -175,7 +178,10 @@ const trees=[
   [1059.9,920.3,0,0.99],[1061.8,944.9,0,1.0],[1076.9,917.7,0,0.99],[1080.1,946.2,0,0.55],[1087.6,927.3,0,0.78],[1091.4,911.1,0,1.0],
   [1096.6,916.0,2,0.41],
 ];
+const speciesPlan = assignParkSpecies(parkTreeRows);
 export function parkTrees(data) {
-  for (const [x, z, s, h] of trees)
-    data.trees.push([x, z, s, h, (x + z) % 6.28]);
+  for (const [i, [x, z, , h]] of parkTreeRows.entries()) {
+    const species = "park-" + speciesPlan[i];
+    data.trees.push([x, z, species, h, parkTreeVariation(species, x, z).angle]);
+  }
 }
