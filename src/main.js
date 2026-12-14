@@ -256,6 +256,17 @@ function planLocation({ x, z, y }) {
     schLocation(x, z, y)
   );
 }
+function setLighting(inside) {
+  scene.background = inside ? new T.Color(0xc2cace) : sky.background;
+  scene.fog.density = inside ? 0 : 0.00265;
+  hemi.color.set(inside ? 0xb6d2ff : 0xadcfff);
+  hemi.groundColor.set(inside ? 0x8a7a66 : 0xafa187);
+  hemi.intensity = inside ? 2.5 : 0.38;
+  sun.color.set(inside ? 0xffd49d : 0xffdfb4);
+  sun.intensity = inside ? 1.45 : 5.15;
+  scene.environmentIntensity = inside ? 0.45 : 0.6;
+  renderer.toneMappingExposure = inside ? 1.6 : 1.42;
+}
 function setScene(inside) {
   if (p.ion) {
     world.track.leave(p);
@@ -309,12 +320,7 @@ function setScene(inside) {
   world.group.visible = !inside;
   if (world.city) world.city.root.visible = !inside;
   active.group.visible = true;
-  scene.background = inside ? new T.Color(0xc2cace) : sky.background;
-  scene.fog.density = inside ? 0 : 0.0021;
-  hemi.intensity = inside ? 2.5 : 0.2;
-  sun.intensity = inside ? 1.45 : 5.6;
-  scene.environmentIntensity = inside ? 0.45 : 0.55;
-  renderer.toneMappingExposure = inside ? 1.6 : 1.5;
+  setLighting(inside);
   cameraDistance = inside ? 2.3 : zoom;
 }
 function travel(place, exit = false) {
@@ -1772,16 +1778,15 @@ async function init() {
   scene = new T.Scene();
   installAtmosphere();
   installGrade();
-  scene.fog = new T.FogExp2(0xffffff, 0.0021);
+  scene.fog = new T.FogExp2(0xffffff);
   camera = new T.PerspectiveCamera(54, 1, 0.16, 420);
   resize();
   addEventListener("resize", resize);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.CustomToneMapping;
-  renderer.toneMappingExposure = 1.5;
-  hemi = new T.HemisphereLight(0xb6d2ff, 0x8a7a66, 0.2);
-  sun = new T.DirectionalLight(0xffd49d, 5.6);
+  hemi = new T.HemisphereLight();
+  sun = new T.DirectionalLight();
   camera.layers.enable(2);
   sun.shadow.camera.layers.enable(1);
   sun.castShadow = true;
@@ -1822,6 +1827,7 @@ async function init() {
     scene.add(farSun, farSun.target);
   }
   sky = skyMaps(renderer, mobileGraphics);
+  setLighting(false);
   const ktx = new KTX2Loader().setWorkerLimit(2).detectSupport(renderer);
   const loader = new GLTFLoader()
     .setKTX2Loader(ktx)

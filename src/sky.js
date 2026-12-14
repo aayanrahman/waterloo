@@ -7,12 +7,11 @@ const vec3 SUN_DIR=vec3(${sun.x.toFixed(5)},${sun.y.toFixed(5)},${sun.z.toFixed(
 vec3 atmosphere(vec3 d){
  float h=max(d.y,0.);
  float mu=max(dot(d,SUN_DIR),0.);
- vec3 zenith=vec3(.05,.15,.5);
- vec3 horizon=vec3(.46,.6,.8);
- vec3 c=mix(horizon,zenith,pow(h,.42));
- c=mix(c,horizon*1.12,exp(-h*28.)*.6);
- c+=vec3(1.,.66,.38)*(pow(mu,5.)*.32+pow(mu,40.)*.55);
- return c;
+ vec3 zenith=vec3(.045,.17,.52);
+ vec3 horizon=vec3(.57,.735,.94);
+ vec3 c=mix(horizon,zenith,5.*h/(1.+4.*h));
+ c+=vec3(1.,.8,.465)*(pow(mu,6.)*.34+pow(mu,48.)*.75);
+ return mix(c,vec3(.24,.25,.22),smoothstep(0.,.2,-d.y));
 }
 `;
 const skyShader = `
@@ -46,8 +45,6 @@ void main(){
   vec3 tone=mix(vec3(.46,.52,.62),vec3(1.5,1.42,1.3),bright);
   tone+=vec3(1.,.78,.55)*pow(max(mu,0.),12.)*.9*(1.-cloud);
   c=mix(c,tone,cloud*.92);
- }else{
-  c=mix(c,vec3(.24,.25,.22),smoothstep(0.,-.2,d.y));
  }
  c+=disc*vec3(1.,.86,.66)*(smoothstep(.99955,.9998,mu)*42.+pow(max(mu,0.),900.)*3.);
  gl_FragColor=vec4(mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),muted),1.);
@@ -73,15 +70,25 @@ export function installAtmosphere() {
  ${atmosphere}
 #endif
 `;
-  C.fog_fragment = `
+  // Three normally fogs after output conversion. Mix in linear light
+  // before the direct mobile grade or the desktop HDR pass.
+  C.fog_fragment = "";
+  C.tonemapping_fragment = `
 #ifdef USE_FOG
  float fogDistance=length(vFogWorld);
- vec3 fogDir=vFogWorld/max(fogDistance,1e-4);
- float fogFactor=smoothstep(370.,416.,fogDistance)*step(1e-6,fogDensity);
- vec3 fogSky=atmosphere(normalize(vec3(fogDir.x,max(fogDir.y,0.)*.35,fogDir.z)));
- gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*fogSky,fogFactor);
+ if(fogDensity>0. && fogDistance>70.){
+  // Sample the air halfway to the surface. Hide the cut at every height.
+  float height=cameraPosition.y+.5*vFogWorld.y;
+  float haze=(fogDistance-70.)*fogDensity;
+  float fogFactor=haze*haze*clamp(1.-height*.02,.5,1.15);
+  fogFactor=mix(fogFactor,1.,smoothstep(315.,416.,fogDistance));
+  // Look along the horizon so distant ground fades to bright haze, not soil.
+  vec3 fogDir=vFogWorld/fogDistance;
+  vec3 fogSky=atmosphere(normalize(vec3(fogDir.x,max(fogDir.y,0.)*.35,fogDir.z)));
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*fogSky,fogFactor);
+ }
 #endif
-`;
+${C.tonemapping_fragment}`;
   C.lights_fragment_begin = C.lights_fragment_begin.replace(
     `directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;`,
     `#if NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0
