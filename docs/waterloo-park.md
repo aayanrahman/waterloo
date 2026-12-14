@@ -11,35 +11,43 @@ Choose **Waterloo Park West** on the map for the footbridge from Lot C, or **Wat
 * Ground returns in [Natural Resources Canada’s 2018 Lake Erie LiDAR](https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/ON/Lake_Erie_2018/1km175380481202018LLAKEERIE.copc.laz) guided the slopes, bridge levels and drainage. I sampled the median of the seven nearest ground returns at 2 m intervals, then fitted the grades to the trails. The level of Silver Lake, recent cut and fill, new structures and changes to the creek are estimates. The baseline is 333.68 m.
 * [Seferian Design Group](https://int.design/en/project/waterloo-park-improvements-waterloo-ontario-canada/) and [Fokal Point](https://fokalpoint.beehiiv.com/p/silver-lake-shines) show the steps, pavers, planting and steel trees. Video references included [the fountain in operation](https://www.youtube.com/watch?v=gXeH-gTv5Do), [an aerial pass over the mill and bridge](https://www.youtube.com/watch?v=JqNW3P06dew), [the walk by the beach](https://www.youtube.com/watch?v=HjPIBTjnUhE&t=277s) and [the winter crossing](https://www.youtube.com/watch?v=0iMZdJ1sqCo&t=416s).
 
+## Tree placement
+
+The park has **1,087 trees**. Staggered rows put 339 along Laurel Trail and the main walks, 611 form woodland and loose lawn groups, 103 shade the lake and play edges, and 34 remain around Seagram and the stadium. The layout keeps 452 of the original 976 positions. A second pass ranks gaps on plantable grass, adds small groves, and places 375 clumps of three low hazels in the gaps and along trails and woodland edges. The bandshell, festival lawn and waterfront terrace stay open.
+
+Run `node scripts/park-tree-layout.mjs` after changing paths. It rebuilds `src/park-tree-layout.json` from the original survey, projected OSM snapshot, terrain materials and park walls. Pass a local `osm.xml` as the argument to refresh the snapshot. Rows follow mapped walks that coincide with rendered paths, with roughly 12 m between trees and gaps at junctions. Trunks stay at least 8 m apart. All new planting uses grass, clears mapped paths by 4 m and leaves sports, play and gathering areas open.
+
+The woodlot edges and clearings follow the City of Waterloo 2024 spring aerial (Open Data Licence) and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Run `node scripts/park-tree-diagram.mjs <directory>` with the directory containing the local `aerial.png` to compare the plans.
+
 ## Tree species
 
-The 976 retained trees keep their positions, order and survey scales. The old indices selected sugar maple (678 trees), silver birch (157), Norway spruce (140) and willow (one); they were rendering hints rather than botanical identifiers. `src/park-tree-inventory.json` records 666 unambiguous matches to the City's existing trees, retrieved on December 13, 2026. Matches use the coordinate conversion below and a strict 10 cm tolerance; one additional nearby match was ambiguous and excluded. Each record retains its OBJECTID and common name. `node scripts/park-tree-inventory.mjs` refreshes this snapshot without changing the tree layout. It is not fetched at game startup.
+`scripts/park-tree-survey.json` preserves the original positions and scales. `src/park-tree-inventory.json` records 666 unambiguous matches to the City's existing trees, retrieved on December 13, 2026. Matches use the coordinate conversion below and a strict 10 cm tolerance. One additional nearby match was ambiguous and excluded. Each record retains its OBJECTID and common name. The new layout keeps 268 of these matches. `node scripts/park-tree-inventory.mjs` refreshes this snapshot without changing the tree layout. It is not fetched at game startup.
 
 `src/park-tree-species.js` maps the names to sugar/red/Norway/silver maple, red/bur oak, honey locust, basswood/linden, willow, white/Norway spruce, white/Austrian pine, birch, elm, cedar, London plane, crabapple, ginkgo and ash. Other maples use the sugar-maple proxy, other oaks use red oak, Scots and unspecified pines use Austrian pine, and sycamore uses London plane. Fir, hemlock, juniper and tamarack have a separate mixed-conifer palette; other recorded taxa, including coffeetree, use mixed broadleaf. Cedar and unknown broadleaf trees no longer inflate spruce or linden counts. Recorded names remain in the snapshot: the palettes are visual proxies, not botanical identification.
 
-The share targets below were supplied from a verified City inventory summary of 1,570 standing park trees. The leading species were sugar maple 239, red maple 112, red oak 89, Norway maple 81 and silver maple 75. Reported trunk diameters were median 21 cm and p90 55 cm; this pass retains the existing placement scales and trunk collision conventions.
+The share targets below were supplied from a verified City inventory summary of 1,570 standing park trees. The leading species were sugar maple 239, red maple 112, red oak 89, Norway maple 81 and silver maple 75. Reported trunk diameters were median 21 cm and p90 55 cm. Retained trees keep their survey scales.
 
 | Genus / group | City target | Rendered trees | Rendered share |
 | --- | ---: | ---: | ---: |
-| Maple | 37.2% | 363 | 37.19% |
-| Spruce | 8.3% | 81 | 8.30% |
-| Oak | 6.9% | 67 | 6.86% |
-| Elm | 6.7% | 65 | 6.66% |
-| Pine | 4.3% | 42 | 4.30% |
-| Cedar | 3.9% | 38 | 3.89% |
-| London plane | 3.2% | 31 | 3.18% |
-| Birch | 3.0% | 29 | 2.97% |
-| Crabapple | 2.7% | 26 | 2.66% |
-| Honey locust | 2.5% | 24 | 2.46% |
-| Ginkgo | 2.0% | 20 | 2.05% |
-| Ash | 1.9% | 19 | 1.95% |
-| Basswood / linden | 1.8% | 18 | 1.84% |
-| Other mixed | 15.6% | 153 | 15.68% |
-| **Total** | **100%** | **976** | **100%** |
+| Maple | 37.2% | 403 | 37.07% |
+| Spruce | 8.3% | 90 | 8.28% |
+| Oak | 6.9% | 75 | 6.90% |
+| Elm | 6.7% | 73 | 6.72% |
+| Pine | 4.3% | 47 | 4.32% |
+| Cedar | 3.9% | 42 | 3.86% |
+| London plane | 3.2% | 35 | 3.22% |
+| Birch | 3.0% | 33 | 3.04% |
+| Crabapple | 2.7% | 29 | 2.67% |
+| Honey locust | 2.5% | 27 | 2.48% |
+| Ginkgo | 2.0% | 22 | 2.02% |
+| Ash | 1.9% | 21 | 1.93% |
+| Basswood / linden | 1.8% | 20 | 1.84% |
+| Other mixed | 15.6% | 170 | 15.64% |
+| **Total** | **100%** | **1,087** | **100%** |
 
-Conifers total **177 (18.14%)**, including 16 mixed conifers in the final row. That row also contains four willows and 133 mixed broadleaf trees. The maple palettes comprise sugar-maple/proxy 193, red maple 70, Norway maple 53 and silver maple 47. Inventory identities are locked before allocating fallbacks, so an already overrepresented known species is never relabelled merely to hit its target.
+Conifers total **188 (17.30%)**, including nine mixed conifers. The mixed row also includes 16 willows and 145 broadleaf trees. Maple crowns comprise 219 sugar-maple/proxy, 78 red, 55 Norway and 51 silver.
 
-`assignParkSpecies` subtracts the known counts from the whole-layout genus targets. It fills the remaining deficits in deterministic spatial/position-hash order, using 55 m patches for neighbouring related crowns. All legacy conifers already have inventory matches; the 34 additional inferred conifers therefore use existing unmatched trunks within 55 m of those groves. Remaining fallback trees fill broadleaf deficits. The assignment is independent of input order and runs once when the park layout module loads. Two unmatched mature trees on the east lakeside lawn remain willows, roughly 50 m back from the surveyed water edge, alongside the two inventory willows. No trees are added or moved.
+`assignParkSpecies` locks known identities, then fills deficits using stable 55 m patches and position hashes. Inferred conifers stay within 55 m of a conifer grove. Only some unsurveyed lakeside trees become willows to preserve views between the hanging branches. Assignment runs once on module load and is independent of input order.
 
 The summer lake and mill photos guided the deep greens and irregular canopy edges. The fountain and aerial views also show how much open space remains between groves. Maples and lindens pick up yellow-green at the top, with darker red and Norway maples. Willows stay yellow-green and white spruce and white pine have cooler tips. `src/park-tree-models.js` multiplies the source vertex colours once per model, preserving baked shading and alpha. Position-based hue, brightness, yaw and scale variation break up repeated crowns.
 
@@ -49,11 +57,11 @@ The spruce model has a separate stem and textured boughs. To make open, flat-top
 
 The variants reuse Tevy's CC0 [Sugar Maple](https://tevy.dev/models/sugar-maple), [Silver Birch](https://tevy.dev/models/silver-birch) and [Norway Spruce](https://tevy.dev/models/norway-spruce) v1 LOD2, plus the game's original [Willow scene](../models/Willow.blend) and existing Poly Haven CC0 [Bark Willow 02](https://polyhaven.com/a/bark_willow_02) by Charlotte Baglioni. No new textures or binary assets are downloaded. City species records remain under the City of Waterloo Open Data Licence; canopy-derived positions retain the CanElevation attribution above. See also [asset credits](../public/credits.md#waterloo-park).
 
-Park batches use 140 m cells, merging compatible trunk/branch materials to offset the extra species. Campus/city trees keep their original batching. Per-instance LOD, frustum selection, alpha-cutout shadows, camera-obstruction fading and the 105 m mobile / 153 m desktop tree ranges remain unchanged. The whole layout uses 3,743,470 full-detail triangles and 571 material/cell parts, down from 3,939,870 triangles and 594 parts. These counts are upper bounds for the layout. Actual frame costs depend on visibility and distance. All variants share the existing textures and cached distance reductions. `scripts/mobile-campus.mjs` bakes registered buildings, so no building distance assets need regeneration for these runtime tree variants.
+Park batches use 140 m cells, merging compatible trunk/branch materials to offset the extra species. Campus/city trees keep their original batching. Per-instance LOD, frustum selection, alpha-cutout shadows, camera-obstruction fading and the 105 m mobile / 153 m desktop tree ranges remain unchanged. Trees and new hazel clumps use 4,296,038 full-detail triangles and 561 material parts. The single brush batch reuses the clipped hedge model at 74 triangles per shrub, with each root following `parkGrade`. Tests cap the total at 4.3 million triangles and 594 parts. A 10 m grid check caps the cost of all stems within 105 m at 600,000 source triangles, counting even the 78 m shrubs at full detail. This is a density check. Actual frame costs depend on visibility and distance. All variants share the existing textures and cached distance reductions. `scripts/mobile-campus.mjs` bakes registered buildings, so no building distance assets need regeneration for these runtime tree variants.
 
 The species-consumer audit covered the repository, including `src/`, `scripts/`, `test/` and `worker/`. `grounds.js` resolves `park-*` kinds before numeric model indexing and recognizes willow collisions; the model helper safely ignores legacy numeric kinds. `city.js` generates its own numeric groups. Other `data.trees` consumers append records, filter by position, or adjust specific non-park coordinates. The height lookup tables in `south-trees.js` and `uwp-gardens.js` read their own numeric planting lists, not park records. `scripts/map.py` writes positions; the inventory refresh reads positions only. Mobile building baking and server workers do not interpret tree species. No additional shared-file edits were needed for this pass.
 
-Run `node --test test/park-tree-species.test.js test/lod-triangles.test.js` without dependencies. With dependencies available, also run `test/park-tree-models.test.js`, `test/foliage.test.js` and `test/instance-culling.test.js`, then inspect screenshots, near/far transitions, path sight lines and mobile frame costs at the lake, east grove and west woodland.
+Run `node --test test/park-tree-layout.test.js test/park-tree-species.test.js test/lod-triangles.test.js` without dependencies. With dependencies available, also run `test/park-tree-models.test.js`, `test/foliage.test.js` and `test/instance-culling.test.js`, then inspect screenshots, near/far transitions, path sight lines and mobile frame costs at the lake, east grove and west woodland.
 
 ## Geometry and access
 

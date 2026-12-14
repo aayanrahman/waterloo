@@ -24,3 +24,12 @@ export function uniqueTriangles(indices, positions) {
   }
   return indices.subarray(0, write);
 }
+
+// Keep one complete two-triangle spray in seven for low hazel clumps.
+// Use the same selection for the renderer and the offline geometry budget.
+export function clippedHazelIndices(source) {
+  const indices = [];
+  for (let i = 0; i + 5 < source.count; i += 7 * 6)
+    for (let k = 0; k < 6; k++) indices.push(source.getX(i + k));
+  return indices;
+}

@@ -100,8 +100,6 @@ export function parkTreeNearLake(x, z) {
       0,
       Math.min(1, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)),
     );
-    // The rebuilt promenade has no unconfirmed trunks at the water's edge.
-    // Use the two retained mature trees in the adjacent east lakeside lawn.
     return Math.hypot(x - u - t * dx, z - v - t * dz) < 55;
   });
 }
@@ -110,11 +108,12 @@ export function parkSpeciesAt(x, z, legacy) {
   const known = parkSpeciesFromName(parkInventoryTree(x, z)?.name);
   if (known) return known;
   if (legacy === 3) return "willow";
-  if (legacy !== 2 && parkTreeNearLake(x, z)) return "willow";
+  // Leave gaps between the low willow curtains along the shore.
+  if (legacy !== 2 && parkTreeNearLake(x, z) && noise(x, z, 4) > 0.75) return "willow";
 }
 
 // User-verified City inventory: 1,570 standing trees. Targets describe the
-// COMPLETE rendered population, not just the 310 unmatched positions.
+// complete rendered population, including the new rows and groves.
 export const parkGenusShares = {
   maple: 37.2, spruce: 8.3, oak: 6.9, elm: 6.7, pine: 4.3, cedar: 3.9,
   "london-plane": 3.2, birch: 3, crabapple: 2.7, "honey-locust": 2.5,

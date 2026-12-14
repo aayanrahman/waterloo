@@ -2,7 +2,7 @@
 // repository root. Uniquely matched existing trees within 10 cm are retained;
 // nearby or ambiguous records must not overwrite an unsurveyed canopy peak.
 import { writeFile } from "node:fs/promises";
-import { parkTrees } from "../src/park-trees.js";
+import survey from "./park-tree-survey.json" with { type: "json" };
 
 const source = "https://services.arcgis.com/ZpeBVw5o1kjit7LT/ArcGIS/rest/services/Street_Tree_Inventory/FeatureServer/0";
 const features = [];
@@ -35,10 +35,8 @@ const projected = features.map(({ geometry, attributes }) => {
   const n = (geometry.y - 43.471) * 111120;
   return { x: (2 * e + n) / Math.sqrt(5), z: (e - 2 * n) / Math.sqrt(5), ...attributes };
 });
-const layout = { trees: [] };
-parkTrees(layout);
 const names = [], trees = [];
-for (const [x, z] of layout.trees) {
+for (const [x, z] of survey) {
   const near = projected.filter((r) => Math.hypot(x - r.x, z - r.z) <= 0.1);
   if (near.length !== 1) continue;
   const record = near[0];
@@ -63,4 +61,4 @@ const snapshot = {
 const header = JSON.stringify({ ...snapshot, trees: undefined }, null, 2).slice(0, -2);
 const records = trees.map((row) => `    [${row.join(", ")}]`).join(",\n");
 await writeFile("src/park-tree-inventory.json", `${header},\n  "trees": [\n${records}\n  ]\n}\n`);
-console.log(`Matched ${trees.length}/${layout.trees.length} retained park trees`);
+console.log(`Matched ${trees.length}/${survey.length} original park trees`);

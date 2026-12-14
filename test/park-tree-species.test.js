@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { clippedHazelIndices } from "../src/lod-triangles.js";
 import { parkTrees, parkTreeRows } from "../src/park-trees.js";
 import {
   assignParkSpecies,
@@ -18,6 +18,8 @@ import {
   placePineBoughs,
 } from "../src/park-tree-species.js";
 import inventory from "../src/park-tree-inventory.json" with { type: "json" };
+import survey from "../scripts/park-tree-survey.json" with { type: "json" };
+import planting from "../src/park-tree-layout.json" with { type: "json" };
 
 function layout() {
   const data = { trees: [] };
@@ -25,18 +27,15 @@ function layout() {
   return data.trees;
 }
 
-test("the original 976 positions, order and survey scales are unchanged", () => {
+test("the park appends its planned positions and scales to existing trees", () => {
   const trees = layout();
-  assert.equal(trees.length, 976);
-  const digest = createHash("sha256")
-    .update(JSON.stringify(trees.map(([x, z, , size]) => [x, z, size])))
-    .digest("hex");
-  assert.equal(digest, "d04acf346826ddd11fbc82bda08dc08548dec3be199d9ca9555014f112a6a567");
+  assert.deepEqual(trees.map(([x, z, , size]) => [x, z, size]),
+    parkTreeRows.map(([x, z, , size]) => [x, z, size]));
   const existing = [1, 2, 0];
   const data = { trees: [existing] };
   parkTrees(data);
   assert.equal(data.trees[0], existing);
-  assert.equal(data.trees.length, 977);
+  assert.deepEqual(data.trees.slice(1), trees);
 });
 
 test("all palettes are represented and the final mix follows the verified inventory shares", () => {
@@ -101,9 +100,8 @@ test("inventory spelling and case select the intended species or documented prox
   assert.equal(parkSpeciesFromName(), undefined);
 });
 
-test("the conservative snapshot maps unique records to retained tree positions", () => {
-  const trees = layout();
-  const positions = new Set(trees.map(([x, z]) => `${x},${z}`));
+test("the conservative snapshot maps unique records to the original survey", () => {
+  const positions = new Set(survey.map(([x, z]) => `${x},${z}`));
   assert.equal(inventory.trees.length, 666);
   assert.equal(inventory.toleranceMetres, 0.1);
   const ids = new Set();
@@ -120,7 +118,7 @@ test("the conservative snapshot maps unique records to retained tree positions",
   }
 });
 
-test("unconfirmed conifers stay in groves and lake-side willows use existing trunks", () => {
+test("unconfirmed willows mix with other crowns near Silver Lake", () => {
   for (const [x, z] of [[968.3, 949.5], [971.6, 948.1]]) {
     assert.equal(parkInventoryTree(x, z), undefined);
     assert.ok(parkTreeNearLake(x, z));
@@ -129,7 +127,8 @@ test("unconfirmed conifers stay in groves and lake-side willows use existing tru
   const plan = assignParkSpecies(parkTreeRows);
   const fallbackWillows = parkTreeRows.filter(([x, z], i) =>
     plan[i] === "willow" && !parkInventoryTree(x, z));
-  assert.equal(fallbackWillows.length, 2);
+  const lakeside = parkTreeRows.filter(([x, z]) => parkTreeNearLake(x, z));
+  assert.ok(fallbackWillows.length >= 5 && fallbackWillows.length < lakeside.length / 2);
   assert.ok(fallbackWillows.every(([x, z]) => parkTreeNearLake(x, z)));
 });
 
@@ -152,8 +151,8 @@ test("variation is stable across reloads and list order, bounded and park-only",
     angles.add(angle);
     colours.add(v.tint.join(","));
   }
-  assert.equal(angles.size, 976);
-  assert.equal(colours.size, 976);
+  assert.equal(angles.size, parkTreeRows.length);
+  assert.equal(colours.size, parkTreeRows.length);
 });
 
 test("summer tints warm the upper broadleaves and cool the paler conifers", () => {
@@ -266,26 +265,47 @@ function glbBudget(path) {
       const phase = json.accessors[p.attributes._WIND];
       assert.equal(phase.count, json.accessors[p.attributes.POSITION].count);
     }
-    triangles += json.accessors[p.indices].count / 3;
+    const count = json.accessors[p.indices].count;
+    if (path.endsWith("hazel-shrub.glb")) {
+      if (!json.materials[p.material].name.includes("hazel_leaves")) continue;
+      triangles += clippedHazelIndices({ count, getX: i => i }).length / 3;
+    } else triangles += count / 3;
     materials.add(p.material);
     parts++;
   }
   return { triangles, parts, mergedParts: materials.size };
 }
 
-test("source triangles and species-cell draw parts fit the original park budget", () => {
+test("trees and instanced hazel fit the park and mobile visibility budgets", () => {
   // Dependency-free upper bounds; runtime/mobile timings still need WebGL.
   const assets = ["sugar-maple", "silver-birch", "norway-spruce", "art/Willow"]
     .map((name) => glbBudget(`public/${name}.glb`));
-  const oldTriangles = [678, 157, 140, 1].reduce((n, count, i) => n + count * assets[i].triangles, 0);
+  const hazel = glbBudget("public/art/hazel-shrub.glb");
+  assert.equal(hazel.triangles, 74);
+  const costs = planting.shrubs.map(([x, z]) => [x, z, hazel.triangles]);
   const cells = new Map();
-  let triangles = 0;
   for (const [x, z, kind] of layout()) {
     const asset = assets[parkTreeSpecies[kind.slice(5)].source];
-    triangles += asset.triangles;
+    costs.push([x, z, asset.triangles]);
     cells.set(`${Math.floor(x / parkTreeCellSize)},${Math.floor(z / parkTreeCellSize)},${kind}`, asset);
   }
-  assert.ok(triangles <= oldTriangles, `${triangles} > ${oldTriangles}`);
-  const parts = [...cells.values()].reduce((n, asset) => n + asset.mergedParts, 0);
-  assert.ok(parts <= 594, `${parts} > original 594 draw parts`);
+  // Allow <10% above the original four-model 3,939,870 triangles including
+  // the extra short-range shrubs. Keep the original 594 material parts.
+  const triangles = costs.reduce((n, [, , cost]) => n + cost, 0);
+  const parts = [...cells.values()].reduce((n, asset) => n + asset.mergedParts, hazel.mergedParts);
+  assert.ok(triangles <= 4_300_000, `${triangles} source triangles`);
+  assert.ok(parts <= 594, `${parts} material parts`);
+
+  // Sample every 10 m with the phone's 105 m tree range. Charge even the
+  // 78 m shrubs at full tree range, ignoring frustum culling and LOD savings.
+  let peak = 0;
+  for (let x = -120; x <= 1120; x += 10) {
+    for (let z = 400; z <= 1310; z += 10) {
+      let cost = 0;
+      for (const [a, b, value] of costs)
+        if ((x - a) ** 2 + (z - b) ** 2 <= 105 ** 2) cost += value;
+      peak = Math.max(peak, cost);
+    }
+  }
+  assert.ok(peak <= 600_000, `${peak} triangles in one mobile neighbourhood`);
 });
