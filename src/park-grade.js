@@ -41,7 +41,7 @@ function contains(loop, x, z) {
 }
 export function parkArea(x, z) {
   return (
-    z >= 550 &&
+    z >= 525 &&
     x >= -127 &&
     x <= 1181 &&
     z <= 1350 &&
@@ -167,7 +167,7 @@ export function parkTerrain() {
 // One triangulation for all pavement, water and fields. Use the exact
 // same planes for walkers, wheels, posts and the streamed city margins.
 export function parkGrade(x, z) {
-  if (z < 550 || x < -127 || x > 1181 || z > 1350) return;
+  if (z < 525 || x < -127 || x > 1181 || z > 1350) return;
   return faceGrade(parkTerrain().cells.get(key(x, z)), x, z);
 }
 
@@ -244,7 +244,7 @@ export function parkLevel(x, z) {
     if (Math.abs(u) < 72.2 && v > -37.77 && v < 38.91) return 0.039;
     if (Math.abs(u) < 78.5 && Math.abs(v) < 42) return 0.013;
   }
-  if (z < 550 || x < -127 || x > 1181 || z > 1350) return;
+  if (z < 525 || x < -127 || x > 1181 || z > 1350) return;
   // The east playground ramp has a landing and a shallow return.
   if (x > 938 && x < 953 && z > 958 && z < 967) {
     for (const [a, b, c, d, left, right] of eastPlayWalk) {
