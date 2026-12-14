@@ -4,10 +4,13 @@ import { parkTrees } from "./park-trees.js";
 import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
 import { silverFountains } from "./park-finish.js";
+import { parkTrails } from "./park-trail-network.js";
 import { silverLakeEdge } from "./park-lake-edge.js";
 import {
   boardwalks,
   boardwalkWidth,
+  faceGrade,
+  inWaterlooPark,
   parkArea,
   parkBridges,
   parkGrade,
@@ -26,10 +29,11 @@ const surfaces = {
   street: ["road", 0.86, 0.86, 0.87],
   road: ["road", 1, 1, 1],
   lot: ["road", 1.23, 1.2, 1.13],
-  trail: ["road", 1.46, 1.49, 1.53],
+  trail: ["road", 0.65, 0.67, 0.69],
+  asphalt: ["road", 1.09, 1.1, 1.11],
   path: ["path", 1.37, 1.31, 1.19],
   walk: ["path", 1, 1, 1],
-  gravel: ["ballast", 2.33, 2.02, 1.66],
+  gravel: ["ballast", 3.45, 2.62, 1.78],
   diamond: ["ballast", 3.24, 2.17, 1.68],
   clay: ["ballast", 2.59, 1.93, 1.42],
   sand: ["ballast", 4.45, 3.71, 2.86],
@@ -37,8 +41,70 @@ const surfaces = {
   marsh: ["humus", 1.1, 1.13, 0.81],
   water: ["water", 0.72, 1.35, 2.42],
 };
+
+function grassWear(points, faces) {
+  const edge = new Uint8Array(points.length);
+  const busy = new Uint8Array(points.length);
+  for (const kind of ["path", "trail", "asphalt", "walk", "gravel", "sand"])
+    for (const id of faces[kind]) edge[id] = 255;
+  for (const id of faces.sand) busy[id] = 255;
+
+  // Bench and picnic-table collision capsules, including the Eby play areas.
+  const seats = [];
+  for (const [, , radius, , chains] of parkWalls) {
+    if (radius !== 0.222 && radius !== 0.495) continue;
+    for (const [x, z, u, v] of chains) seats.push([(x + u) / 2, (z + v) / 2]);
+  }
+  for (let id = 0; id < points.length; id++) {
+    const [x, z] = points[id];
+    for (const [u, v] of seats) {
+      const d2 = (x - u) ** 2 + (z - v) ** 2;
+      if (d2 < 16) busy[id] = Math.max(busy[id], 255 - 12 * d2);
+    }
+  }
+  return { edge, busy };
+}
+
+function parkGrass(lawn) {
+  return (shader) => {
+    lawn(shader);
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      `attribute vec4 grassMask;
+       varying vec4 vGrassMask;
+       void main() {
+         vGrassMask = grassMask;`,
+    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying vec4 vGrassMask;\nvoid main() {")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         // Rotate the broad patches off the grid of the existing lawn tint.
+         float broad = lawnNoise(mat2(.021, .015, -.015, .021) * lawn);
+         float fleck = lawnNoise(lawn * .83);
+         float dry = .58 * broad + .32 * lawnPatch + .10 * fleck;
+         vec3 tint = mix(vec3(.55, .84, 1.48), vec3(1.24, 1.02, 1.06),
+                         smoothstep(.29, .79, dry));
+         // A full mowing cycle covers two 3.5 m passes on the sports fields.
+         tint *= 1. + .032 * vGrassMask.b * sin(lawn.x * .898);
+
+         // Keep the falloff steep on long survey triangles. Sand and seating
+         // get broader scuffs, with gaps even along a continuous path edge.
+         float traffic = max(smoothstep(.72, 1., vGrassMask.r), vGrassMask.g);
+         float worn = .32 * traffic * smoothstep(.14, .82, fleck);
+         float brown = .2 * smoothstep(.73, .89, dry);
+         vec3 base = diffuseColor.rgb;
+         vec3 earth = dot(base, vec3(.3, .6, .1)) * vec3(1.04, .72, .42);
+         vec3 grass = mix(base * tint, earth, max(worn, brown));
+         diffuseColor.rgb = mix(base, grass, vGrassMask.a);`,
+      );
+  };
+}
+
 function drawTerrain(b, t) {
   const { points, faces } = parkTerrain();
+  const { edge, busy } = grassWear(points, faces);
   const sheets = new Map(),
     materials = new Map();
   for (const [kind, row] of Object.entries(faces)) {
@@ -47,7 +113,10 @@ function drawTerrain(b, t) {
     if (!material) {
       const source = t[type];
       material = source.clone();
-      material.onBeforeCompile = source.onBeforeCompile;
+      material.onBeforeCompile =
+        type === "grass"
+          ? parkGrass(source.onBeforeCompile)
+          : source.onBeforeCompile;
       material.vertexColors = true;
       material.name = "Waterloo Park · " + type;
       materials.set(type, material);
@@ -61,6 +130,7 @@ function drawTerrain(b, t) {
           p: [],
           uv: [],
           colour: [],
+          grassMask: type === "grass" ? [] : null,
           indices: [],
           seen: new Map(),
           material,
@@ -79,16 +149,29 @@ function drawTerrain(b, t) {
           const scale = t[type].userData.scale;
           batch.uv.push(u / scale, v / scale);
           batch.colour.push(r, g, blue);
+          // The survey extends beyond the park to the campus street margins.
+          if (batch.grassMask)
+            batch.grassMask.push(
+              edge[id],
+              busy[id],
+              kind === "field" ? 255 : 0,
+              inWaterlooPark(u, v) ? 255 : 0,
+            );
         }
         batch.indices.push(n);
       }
     }
   }
-  for (const { p, uv, colour, indices, material } of sheets.values()) {
+  for (const { p, uv, colour, grassMask, indices, material } of sheets.values()) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(p, 3));
     geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     geometry.setAttribute("color", new T.Float32BufferAttribute(colour, 3));
+    if (grassMask)
+      geometry.setAttribute(
+        "grassMask",
+        new T.Uint8BufferAttribute(grassMask, 4, true),
+      );
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
@@ -98,6 +181,55 @@ function drawTerrain(b, t) {
     mesh.matrixAutoUpdate = false;
     b.group.add(mesh);
   }
+}
+
+// Space the dashes by distance along each approach. Test both shoulders
+// against the actual trail triangles so paint stops at pinches and decks.
+function trailPaint(group) {
+  const { trail } = parkTerrain().faces;
+  const positions = [], indices = [];
+  for (const [kind, , line] of parkTrails) {
+    if (kind !== "trail") continue;
+    let next = 2.4;
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1], [u, v] = line[i];
+      const length = Math.hypot(u - x, v - z);
+      const dx = (u - x) / length, dz = (v - z) / length;
+      for (; next < length; next += 4.8) {
+        const sample = (along, side) => {
+          const a = x + (next + along) * dx - side * dz;
+          const b = z + (next + along) * dz + side * dx;
+          const y = faceGrade(trail, a, b);
+          if (y !== undefined) return [a, y - 0.006, b];
+        };
+        if (!sample(0, -1.25) || !sample(0, 1.25)) continue;
+        const corners = [
+          sample(-0.8, -0.045), sample(-0.8, 0.045),
+          sample(0.8, -0.045), sample(0.8, 0.045),
+        ];
+        if (corners.some((p) => !p)) continue;
+        const n = positions.length / 3;
+        for (const p of corners) positions.push(...p);
+        indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+      }
+      next -= length;
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const paint = new T.MeshLambertMaterial({
+    color: 0xe2bd65,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const mesh = new T.Mesh(geometry, paint);
+  mesh.name = "Waterloo Park · Laurel Trail markings";
+  mesh.matrixAutoUpdate = false;
+  mesh.receiveShadow = true;
+  group.add(mesh);
 }
 
 // Only exposed edges are banks. The deck takes precedence at crossings,
@@ -140,6 +272,7 @@ export function waterlooPark(b, t, data) {
   parkTrees(data);
   driveTrees(data);
   drawTerrain(b, t);
+  trailPaint(b.group);
   const edges = waterEdges();
   banks(b.walls, edges);
   planWalls(b.walls, parkWalls);
@@ -154,8 +287,9 @@ const tones = {
   lot: "#414b48",
   path: "#667570",
   walk: "#485752",
-  trail: "#52645d",
-  gravel: "#546054",
+  trail: "#343c41",
+  asphalt: "#52615f",
+  gravel: "#897659",
   sand: "#776d55",
   field: "#2b4838",
   diamond: "#735942",
