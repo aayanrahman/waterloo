@@ -5,6 +5,7 @@ import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
 import { silverFountains } from "./park-finish.js";
 import { parkTrails } from "./park-trail-network.js";
+import { eastPlayground } from "./park-east-playground.js";
 import {
   boardwalks,
   boardwalkWidth,
@@ -192,6 +193,7 @@ export function waterlooPark(b, t, data) {
   trailPaint(b.group);
   banks(b.walls);
   planWalls(b.walls, parkWalls);
+  eastPlayground(b, t);
   silverFountains(b.group);
 }
 
