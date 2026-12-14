@@ -4,9 +4,11 @@ import { parkTrees } from "./park-trees.js";
 import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
 import { silverFountains } from "./park-finish.js";
+import { parkTrails } from "./park-trail-network.js";
 import {
   boardwalks,
   boardwalkWidth,
+  faceGrade,
   parkArea,
   parkBridges,
   parkGrade,
@@ -25,10 +27,11 @@ const surfaces = {
   street: ["road", 0.86, 0.86, 0.87],
   road: ["road", 1, 1, 1],
   lot: ["road", 1.23, 1.2, 1.13],
-  trail: ["road", 1.46, 1.49, 1.53],
+  trail: ["road", 0.65, 0.67, 0.69],
+  asphalt: ["road", 1.09, 1.1, 1.11],
   path: ["path", 1.37, 1.31, 1.19],
   walk: ["path", 1, 1, 1],
-  gravel: ["ballast", 2.33, 2.02, 1.66],
+  gravel: ["ballast", 3.45, 2.62, 1.78],
   diamond: ["ballast", 3.24, 2.17, 1.68],
   clay: ["ballast", 2.59, 1.93, 1.42],
   sand: ["ballast", 4.45, 3.71, 2.86],
@@ -99,6 +102,55 @@ function drawTerrain(b, t) {
   }
 }
 
+// Space the dashes by distance along each approach. Test both shoulders
+// against the actual trail triangles so paint stops at pinches and decks.
+function trailPaint(group) {
+  const { trail } = parkTerrain().faces;
+  const positions = [], indices = [];
+  for (const [kind, , line] of parkTrails) {
+    if (kind !== "trail") continue;
+    let next = 2.4;
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1], [u, v] = line[i];
+      const length = Math.hypot(u - x, v - z);
+      const dx = (u - x) / length, dz = (v - z) / length;
+      for (; next < length; next += 4.8) {
+        const sample = (along, side) => {
+          const a = x + (next + along) * dx - side * dz;
+          const b = z + (next + along) * dz + side * dx;
+          const y = faceGrade(trail, a, b);
+          if (y !== undefined) return [a, y - 0.006, b];
+        };
+        if (!sample(0, -1.25) || !sample(0, 1.25)) continue;
+        const corners = [
+          sample(-0.8, -0.045), sample(-0.8, 0.045),
+          sample(0.8, -0.045), sample(0.8, 0.045),
+        ];
+        if (corners.some((p) => !p)) continue;
+        const n = positions.length / 3;
+        for (const p of corners) positions.push(...p);
+        indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+      }
+      next -= length;
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const paint = new T.MeshLambertMaterial({
+    color: 0xe2bd65,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const mesh = new T.Mesh(geometry, paint);
+  mesh.name = "Waterloo Park · Laurel Trail markings";
+  mesh.matrixAutoUpdate = false;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
 // Only exposed edges are banks. The deck takes precedence at crossings,
 // so a wall cannot cut through the middle of a footbridge.
 function banks(walls) {
@@ -137,6 +189,7 @@ export function waterlooPark(b, t, data) {
   parkTrees(data);
   driveTrees(data);
   drawTerrain(b, t);
+  trailPaint(b.group);
   banks(b.walls);
   planWalls(b.walls, parkWalls);
   silverFountains(b.group);
@@ -149,8 +202,9 @@ const tones = {
   lot: "#414b48",
   path: "#667570",
   walk: "#485752",
-  trail: "#52645d",
-  gravel: "#546054",
+  trail: "#343c41",
+  asphalt: "#52615f",
+  gravel: "#897659",
   sand: "#776d55",
   field: "#2b4838",
   diamond: "#735942",

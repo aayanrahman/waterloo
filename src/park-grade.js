@@ -1,5 +1,6 @@
 import { seagramName, seagramHeight } from "./seagram-east.js";
 import { parkTable } from "./park-rail.js";
+import { classifyParkTrails } from "./park-trails.js";
 import land from "./park-land.json" with { type: "json" };
 import { southParkStations } from "./south-grade.js";
 
@@ -159,15 +160,20 @@ export function parkTerrain() {
         }
     }
   }
+  classifyParkTrails(points, faces);
   return (terrain = { points, cells, faces });
 }
 // One triangulation for all pavement, water and fields. Use the exact
 // same planes for walkers, wheels, posts and the streamed city margins.
 export function parkGrade(x, z) {
   if (z < 550 || x < -127 || x > 1181 || z > 1350) return;
-  const { cells, points } = parkTerrain();
-  const row = cells.get(key(x, z));
+  return faceGrade(parkTerrain().cells.get(key(x, z)), x, z);
+}
+
+// Restrict the same plane test to a material for paint and survey checks.
+export function faceGrade(row, x, z) {
   if (!row) return;
+  const { points } = parkTerrain();
   for (let j = 0; j < row.length; j += 3) {
     const [a, b, h] = points[row[j]],
       [u, v, y] = points[row[j + 1]],

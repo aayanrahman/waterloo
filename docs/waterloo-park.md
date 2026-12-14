@@ -13,6 +13,8 @@ Choose **Waterloo Park West** on the map for the footbridge from Lot C, or **Wat
 
 ## Geometry and access
 
+The Laurel Trail follows the ION tracks in dark asphalt, with short yellow dashes where the shared route is wide enough. Lighter asphalt marks the parallel promenade and secondary routes, pale concrete leads to the playgrounds and Silver Lake plazas, and tan gravel marks the woodland and garden walks. At load time, `src/park-trails.js` uses widths and centrelines traced from the 2024 aerial in `src/park-trail-network.js`, cross-checked against [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), to assign surfaces to the existing terrain triangles without changing the walking grades.
+
 The five waterfront Blender scenes use campus metre coordinates with local origins in `src/model-list.js`. ParkCreek covers the two west trusses. ParkSpans covers the woodland crossing, the railway support and twin arches. ParkBoardwalk follows two separate marsh walks. SilverLake contains the fountain axis, rills, stairs, Park Inn and beach. GristMill includes the wheel and adjoining crossing. The shared materials use the existing texture scans. The fountain jets run on the GPU.
 
 The water's shallow green sediment tint follows the view angle when looking down; the terrain sheet has no depth data.
