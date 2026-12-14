@@ -6,7 +6,7 @@ import { lakeCrossings } from "../src/park-rail.js";
 import { groundY } from "../src/motion.js";
 import { arrival, byId } from "../src/places.js";
 
-test("Waterloo Park arrivals and the eight water crossings stay walkable", async () => {
+test("Waterloo Park arrivals, south bank and eight water crossings stay walkable", async () => {
   const { world } = await offlineWorld();
   const check = (x, z) => {
     const y = groundY(x, z);
@@ -21,6 +21,11 @@ test("Waterloo Park arrivals and the eight water crossings stay walkable", async
     check(x, z);
   }
   const routes = [...boardwalks, ...parkBridges.map(([a, b]) => [a, b])];
+  // Walk from the lakeside path to the rocks between the two boardwalks.
+  routes.push([
+    [880, 1096],
+    [880, 1078],
+  ]);
   for (const [x, z, t, , w] of lakeCrossings)
     routes.push(
       [-1, 1].map((k) => [
