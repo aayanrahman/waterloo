@@ -89,6 +89,18 @@ function screen(label) {
   screens.set(label, map);
   return map;
 }
+// fine cast and hardscape are shared with other parks. Bauer's skate
+// deck gets its own broom-concrete clone so those parks stay tan.
+export function bauerSkate(o, name, t) {
+  if (name !== "Park • hardscape" && name !== "Park • fine cast") return;
+  const m = (o.material = t.path.clone());
+  m.name = "Bauer skate concrete";
+  m.color.setRGB(1.45, 1.48, 1.52);
+  m.roughness = 0.86;
+  m.metalness = 0;
+  if (m.normalMap) m.normalScale.setScalar(0.2);
+}
+
 export function finishPark(o, name, t) {
   const kind = name.slice("Park • ".length);
   const p = palette[kind];

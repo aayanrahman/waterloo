@@ -8,7 +8,7 @@ import { graphiteFloor } from "./woodbridge-finish";
 import { gatheringFinish } from "./gathering-finish";
 import { workshopVinyl } from "./workshop-vinyl";
 import { finishE2 } from "./e2-finish.js";
-import { finishPark } from "./park-finish.js";
+import { bauerSkate, finishPark } from "./park-finish.js";
 import { animateSwings } from "./park-swings.js";
 import { finishSouthRing } from "./south-finish.js";
 import { finishTatham } from "./tatham.js";
@@ -869,6 +869,7 @@ export async function loadModels(
           code === "PhillipJunction" || code === "LesterJunction";
         if (southRoad) finishSouthRing(o, name, textures);
         if (name.startsWith("Park • ")) finishPark(o, name, textures);
+        if (code === "Bauer") bauerSkate(o, name, textures);
         if (
           code === "Victorian" &&
           (name === "Park • oil black" || name === "Park • charcoal rubber")

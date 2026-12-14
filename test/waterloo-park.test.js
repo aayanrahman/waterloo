@@ -40,6 +40,19 @@ test("Bauer paint and post sprays stay on the splash pad apron", async () => {
     assert.ok(Math.abs(position.getY(i) - drop.getX(i) - y) < 0.001);
   }
   assert.equal(posts.size, 4);
+  const decks = [];
+  world.group.getObjectByName("Bauer").traverse((mesh) => {
+    const surface = mesh.userData.surface;
+    if (surface === "Park • hardscape" || surface === "Park • fine cast")
+      decks.push(mesh.material);
+  });
+  assert.ok(decks.length > 0);
+  for (const material of decks) {
+    assert.equal(material.name, "Bauer skate concrete");
+    const { r, g, b } = material.color;
+    assert.ok(r > 1.3 && g > 1.3 && b > 1.3);
+    assert.ok(Math.abs(r - b) < 0.12);
+  }
 });
 
 test("Laurel stays paved past the promenade, garden and playground walks", () => {
