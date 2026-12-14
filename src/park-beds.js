@@ -5,6 +5,7 @@ import {
   parkGrade,
   parkTerrain,
 } from "./park-grade.js";
+import layout from "./park-tree-layout.json" with { type: "json" };
 
 function dryAndOffBoardwalk() {
   const { points, faces } = parkTerrain();
@@ -51,7 +52,7 @@ function dryAndOffBoardwalk() {
 
 // Reuse the photographed campus ground cover on the lake. The rill pots
 // rise with the three stairs, so roots there use the cedar rim height.
-export function lakeBeds(set, reed, sedge, flowers, brush) {
+export function lakeBeds(set, reed, sedge, flowers, brush, lowBrush) {
   // The Seagram entrance has three clipped beds between the sign
   // and the field house. The shrubs sit behind the low granite kerb.
   const island = ([u, v, a, size]) => [
@@ -132,6 +133,8 @@ export function lakeBeds(set, reed, sedge, flowers, brush) {
   const keep = dryAndOffBoardwalk();
   const roots = (list, drop) =>
     list.map(([x, z, a, w]) => [x, z, a, w, parkGrade(x, z) - drop]);
+  // One short-range, per-instance culled batch for all the hazel clumps.
+  set(lowBrush, 3.4, roots(layout.shrubs.filter(keep), 0.14), 78);
   // Victorian Gardens. The four rectangular inner hedges run across
   // the axis. The drifts of perennials stop at the limestone walks.
   // prettier-ignore

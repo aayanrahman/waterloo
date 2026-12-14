@@ -16,6 +16,7 @@ import { stjBays, stjCycles, stjShrubs } from "./stj-bays.js";
 import { optBays } from "./opt-parking.js";
 import { cifBays } from "./cif-parking.js";
 import { clinicCycles, clinicShrubs } from "./hs-site.js";
+import { clippedHazelIndices } from "./lod-triangles.js";
 import { ec5Planting } from "./ec5-court.js";
 import { foodCourtBays } from "./campus-court-lot";
 import { plazaBays, plazaShrubs } from "./plaza-lot.js";
@@ -96,19 +97,15 @@ function mergeParts(root) {
 // A clipped parking hedge is only waist high. Reuse whole sprays from
 // the hazel atlas, with a broader silhouette and no interior stem mesh.
 // Sample complete pairs of triangles to retain their UVs and tint.
-function clippedHazel(model) {
+export function clippedHazel(model) {
   const leaves = mergeParts(model.scene).find(({ material }) =>
     material.name?.includes("hazel_leaves"),
   );
   if (!leaves?.geometry.index) return model;
   const { geometry, material } = leaves;
   const { position } = geometry.attributes;
-  const source = geometry.index;
+  const indices = clippedHazelIndices(geometry.index);
   const small = new T.BufferGeometry();
-  const indices = [];
-  // One spray in seven is enough at this scale.
-  for (let i = 0; i + 5 < source.count; i += 7 * 6)
-    for (let k = 0; k < 6; k++) indices.push(source.getX(i + k));
   for (const key of ["normal", "uv", "color", "position"]) {
     const attr = geometry.attributes[key];
     if (!attr) continue;

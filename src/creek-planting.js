@@ -7,13 +7,14 @@ import { chemistryGrade } from "./chemistry-grade";
 import { southFlowers } from "./south-trees.js";
 import { gatheringPlanting } from "./gathering.js";
 import { courtPlants } from "./quantum-court";
-import { placeCopies } from "./set-dressing";
+import { clippedHazel, placeCopies } from "./set-dressing";
 
 // Island of sedge and late-summer flowers at the end of each timber rail.
 // The last column is the root elevation on the sloping bank, in metres.
 export function plantBanks(world, [reed, sedge, blooms, berries, rock, brush]) {
   chemistryBeds(world, brush, berries);
   courtPlants(world, [sedge, berries, brush], placeCopies);
+  const lowBrush = clippedHazel(brush);
   const set = (model, width, points, range, tint) => {
     const batch = placeCopies(
       world,
@@ -21,7 +22,7 @@ export function plantBanks(world, [reed, sedge, blooms, berries, rock, brush]) {
       points.map(([x, z, a, size, y]) => [x, z, a, size, null, y ?? -0.062]),
       width,
       "x",
-      model === brush
+      model === lowBrush ? 0.64 : model === brush
         ? 0.918
         : model === berries
           ? 0.76
@@ -43,7 +44,7 @@ export function plantBanks(world, [reed, sedge, blooms, berries, rock, brush]) {
   unitedFlowers(set, sedge, blooms);
   clinicBanks(set, reed, sedge, blooms);
   southFlowers(set,sedge,blooms);
-  lakeBeds(set, reed, sedge, blooms, brush);
+  lakeBeds(set, reed, sedge, blooms, brush, lowBrush);
   set(
     brush,
     3.366,

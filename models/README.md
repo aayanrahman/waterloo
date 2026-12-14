@@ -4,6 +4,8 @@ The Blender scenes are editable in metres. Each scene stores its campus origin i
 
 The table lists mapped records with codes. Earth links show the reference angles for each completed model. See [photo and drawing sources](../public/credits.md) for MC and QNC and the ground-level references for the other buildings.
 
+Waterloo Park's twenty-two tree palettes are runtime variants in `src/park-tree-models.js`, reusing the existing Tevy CC0 maple, birch and spruce exports and [Willow.blend](Willow.blend). They add no Blender scenes or binary assets. See [species, source credits and approximation notes](../docs/waterloo-park.md#tree-species).
+
 | Code | Location | Editable scene | Exterior references |
 | --- | --- | --- | --- |
 | TH | Tutor's Houses | Pending |  |
