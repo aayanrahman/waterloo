@@ -76,7 +76,8 @@ function surface(b, t) {
   const { points, faces } = parkTerrain();
   const nearby = ([x, z]) => x > 926 && x < 958 && z > 950 && z < 973;
   const lawn = (ring) => lay(ring, t.grass);
-  for (const kind of ["sand", "grass", "trail"]) {
+  // Trail classification can retag the ramp as path or asphalt.
+  for (const kind of ["sand", "grass", "trail", "path", "asphalt", "walk"]) {
     const row = faces[kind];
     const outside = (ring) =>
       lay(cut(ring, approach, kind === "sand" ? lawn : undefined), path);
