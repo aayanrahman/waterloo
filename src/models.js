@@ -33,6 +33,7 @@ import { finishIon } from "./ion-uptown-finish.js";
 import { bauerSkate, finishPark } from "./park-finish.js";
 import { animateSwings } from "./park-swings.js";
 import { finishUptown } from "./uptown-finish.js";
+import { finishPerimeter } from "./perimeter-finish.js";
 import { finishSouthRing } from "./south-finish.js";
 import { finishTatham } from "./tatham.js";
 import { finishSouthHall } from "./sch-finish.js";
@@ -926,6 +927,7 @@ export async function loadModels(
           (name === "Park • oil black" || name === "Park • charcoal rubber")
         )
           animateSwings(o);
+        if (code === "Perimeter") finishPerimeter(o.material, name, textures);
         if (
           code === "Plaza" ||
           code === "MarketRow" ||
