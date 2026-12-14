@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CanvasTexture, Vector3 } from "three";
 import { readdirSync, existsSync } from "node:fs";
+import { sep } from "node:path";
 import {
   inDetailRange,
   panelCache,
@@ -23,10 +24,13 @@ test("Range-limited furniture can share a footprint across closed storeys", () =
 });
 
 test("Every material has a separate phone texture with the same logical path", () => {
-  const files = readdirSync("public", { recursive: true }).filter(
-    (f) =>
-      f.endsWith(".webp") && !/^(mobile\/|city\/|art\/dc-poster\.)/.test(f),
-  );
+  // The map overview and DC poster load directly at a shared resolution.
+  const shared = new Set(["city/overview.webp", "art/dc-poster.webp"]);
+  const files = readdirSync("public", { recursive: true })
+    .map((path) => path.split(sep).join("/"))
+    .filter(
+      (f) => f.endsWith(".webp") && !f.startsWith("mobile/") && !shared.has(f),
+    );
   assert(files.length > 0);
   for (const file of files) {
     const name = file.slice(0, -5);
