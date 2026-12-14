@@ -1,5 +1,54 @@
-import { parkGrade } from "./park-grade.js";
+import * as T from "three";
+import {
+  boardwalks,
+  boardwalkWidth,
+  parkGrade,
+  parkTerrain,
+} from "./park-grade.js";
 import layout from "./park-tree-layout.json" with { type: "json" };
+
+function dryAndOffBoardwalk() {
+  const { points, faces } = parkTerrain();
+  const plan = points.map(([x, z]) => new T.Vector3(x, 0, z));
+  const water = [];
+  const row = faces.water || [];
+  for (let i = 0; i < row.length; i += 3) {
+    const a = plan[row[i]],
+      b = plan[row[i + 1]],
+      c = plan[row[i + 2]];
+    if (Math.max(a.x, b.x, c.x) < 580 || Math.max(a.z, b.z, c.z) < 920)
+      continue;
+    water.push({
+      triangle: new T.Triangle(a, b, c),
+      bounds: new T.Box3().setFromPoints([a, b, c]).expandByScalar(1.2),
+    });
+  }
+  const decks = boardwalks.flatMap((line) =>
+    line.slice(1).map((b, i) => [
+      new T.Line3(
+        new T.Vector3(line[i][0], 0, line[i][1]),
+        new T.Vector3(b[0], 0, b[1]),
+      ),
+      boardwalkWidth / 2 + 0.8,
+    ]),
+  );
+  const p = new T.Vector3(),
+    q = new T.Vector3();
+  return ([x, z]) => {
+    p.set(x, 0, z);
+    if (
+      water.some(
+        ({ triangle, bounds }) =>
+          bounds.containsPoint(p) &&
+          triangle.closestPointToPoint(p, q).distanceToSquared(p) < 0.6 ** 2,
+      )
+    )
+      return false;
+    return decks.every(
+      ([line, w]) => line.closestPointToPoint(p, true, q).distanceTo(p) > w,
+    );
+  };
+}
 
 // Reuse the photographed campus ground cover on the lake. The rill pots
 // rise with the three stairs, so roots there use the cedar rim height.
@@ -81,10 +130,11 @@ export function lakeBeds(set, reed, sedge, flowers, brush, lowBrush) {
   set(sedge, 0.87, grass, 69);
   set(flowers, 1.01, beds, 74, [1.57, 1.14, 0.98]);
 
+  const keep = dryAndOffBoardwalk();
   const roots = (list, drop) =>
     list.map(([x, z, a, w]) => [x, z, a, w, parkGrade(x, z) - drop]);
   // One short-range, per-instance culled batch for all the hazel clumps.
-  set(lowBrush, 3.4, roots(layout.shrubs, 0.14), 78);
+  set(lowBrush, 3.4, roots(layout.shrubs.filter(keep), 0.14), 78);
   // Victorian Gardens. The four rectangular inner hedges run across
   // the axis. The drifts of perennials stop at the limestone walks.
   // prettier-ignore
@@ -179,8 +229,11 @@ export function lakeBeds(set, reed, sedge, flowers, brush, lowBrush) {
     124,
   );
   // Broken reed beds leave long, open views from the marsh boardwalks.
-  for (const bank of boardwalkReeds())
-    set(reed, 2.19, roots(bank, 0.21), 92);
+  // Keep plantings out of the water polygon and boardwalk footprints.
+  for (const bank of boardwalkReeds()) {
+    const dry = bank.filter(keep);
+    if (dry.length) set(reed, 2.19, roots(dry, 0.21), 92);
+  }
 }
 
 // The shorter, dry-bank cattails follow these same groups on the refitted shore.
