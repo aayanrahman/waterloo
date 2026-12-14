@@ -76,10 +76,13 @@ export function installAtmosphere() {
   C.tonemapping_fragment = `
 #ifdef USE_FOG
  float fogDistance=length(vFogWorld);
- if(fogDensity>0. && fogDistance>70.){
+ // Ground haze still starts at 70 m. A high camera, including the
+ // jetpack ceiling, pushes that start out so the lake and far shore stay.
+ float hazeStart=mix(70.,280.,smoothstep(8.,48.,cameraPosition.y));
+ if(fogDensity>0. && fogDistance>hazeStart){
   // Sample the air halfway to the surface. Hide the cut at every height.
   float height=cameraPosition.y+.5*vFogWorld.y;
-  float haze=(fogDistance-70.)*fogDensity;
+  float haze=(fogDistance-hazeStart)*fogDensity;
   float fogFactor=haze*haze*clamp(1.-height*.02,.5,1.15);
   fogFactor=mix(fogFactor,1.,smoothstep(315.,416.,fogDistance));
   // Look along the horizon so distant ground fades to bright haze, not soil.
