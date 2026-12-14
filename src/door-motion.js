@@ -135,6 +135,7 @@ function pose(bank) {
 // Half the length of a rider's or driver's vehicle. A vehicle needs the
 // doorway clear for its whole body, and sooner the faster it approaches.
 function vehicle(p) {
+  if (!p) return 0;
   if (p.board) return 0.9;
   if (p.seated === "driver" && p.car) return p.car.length / 2;
   return 0;
