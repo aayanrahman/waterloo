@@ -4,6 +4,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import land from "../src/park-land.json" with { type: "json" };
+import { boardwalks, boardwalkWidth } from "../src/park-grade.js";
+import { classifyParkTrails } from "../src/park-trails.js";
 import { parkWalls } from "../src/park-walls.js";
 import survey from "./park-tree-survey.json" with { type: "json" };
 
@@ -94,10 +96,15 @@ function unpack(data) {
 }
 
 export function terrainFaces(terrain = land) {
-  const data = unpack(terrain.points), points = [], faces = {};
+  const data = unpack(terrain.points), points = [], indexed = {};
   for (let i = 0; i < data.length; i += 3) points.push([data[i] / 100, data[i + 1] / 100]);
-  for (const [kind, indices] of Object.entries(terrain.faces)) {
-    const ids = unpack(indices);
+  for (const [kind, indices] of Object.entries(terrain.faces))
+    indexed[kind] = unpack(indices);
+  // The trail network recolours faces at draw time. Plant against that
+  // paint, not the raw survey tags, or stems land on the new asphalt.
+  classifyParkTrails(points, indexed);
+  const faces = {};
+  for (const [kind, ids] of Object.entries(indexed)) {
     faces[kind] = [];
     for (let i = 0; i < ids.length; i += 3)
       faces[kind].push([points[ids[i]], points[ids[i + 1]], points[ids[i + 2]], points[ids[i]]]);
@@ -121,8 +128,14 @@ export function siteIndex(map, terrain) {
   for (const [kind, faces] of Object.entries(terrainFaces(terrain))) {
     if (kind === "grass") continue;
     const margin = { water: 5, field: 4, diamond: 4, court: 4, sand: 4, marsh: 1 }[kind] ?? 2.7;
-    for (const triangle of faces) add(triangle, margin, ["path", "walk", "trail", "gravel", "road"].includes(kind));
+    for (const triangle of faces)
+      add(triangle, margin, ["path", "walk", "trail", "asphalt", "gravel", "road"].includes(kind));
   }
+  // The deck sits over the lake. A grass-tagged stem beside a piling
+  // still reads as a bush in the water.
+  for (const line of boardwalks)
+    for (let i = 1; i < line.length; i++)
+      add([line[i - 1], line[i]], boardwalkWidth + 1.4);
   for (const [kind, margin] of Object.entries({
     laurel: 4, main: 4, paths: 4, drive: 5, road: 8, rail: 5, creek: 5,
     water: 5, wetland: 1, sand: 4, pitch: 4, playground: 4, garden: 2, building: 4, parking: 3,
@@ -254,6 +267,12 @@ export function buildLayout(map = readMap(), terrain = land) {
     const p = [round(random() * 1220 - 110), round(555 + random() * 440)];
     if (!legal(p) || near(p, trees, 11) || near(p, centers, 28)) continue;
     if (!wood(p) && random() > 0.34) continue;
+    // A 105 m phone window already full of crowns. Another cluster here
+    // pushes that neighbourhood over the mobile triangle budget.
+    let nearby = 0;
+    for (const [u, v] of trees)
+      if ((p[0] - u) ** 2 + (p[1] - v) ** 2 <= 105 * 105) nearby++;
+    if (nearby >= 118) continue;
     centers.push(p);
     cluster(groves, p, 19, 4 + Math.floor(5 * random()));
   }
