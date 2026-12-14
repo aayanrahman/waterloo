@@ -7,6 +7,7 @@ import { bauerDetails, silverFountains } from "./park-finish.js";
 import { parkTrails } from "./park-trail-network.js";
 import { eastPlayground } from "./park-east-playground.js";
 import { parkBarnshell } from "./park-barnshell.js";
+import { silverLakeEdge } from "./park-lake-edge.js";
 import {
   boardwalks,
   boardwalkWidth,
@@ -235,7 +236,7 @@ function trailPaint(group) {
 
 // Only exposed edges are banks. The deck takes precedence at crossings,
 // so a wall cannot cut through the middle of a footbridge.
-function banks(walls) {
+function waterEdges() {
   const {
     points,
     faces: { water },
@@ -248,9 +249,11 @@ function banks(walls) {
       const key = Math.min(a, c) * points.length + Math.max(a, c);
       if (!boundary.delete(key)) boundary.set(key, [a, c]);
     }
-  for (const [i, j] of boundary.values()) {
-    const [x, z] = points[i],
-      [u, v] = points[j];
+  return Array.from(boundary.values(), ([i, j]) => [points[i], points[j]]);
+}
+
+function banks(walls, edges) {
+  for (const [[x, z], [u, v]] of edges) {
     const n = Math.ceil(Math.hypot(u - x, v - z) / 0.42);
     const at = (k) => [x + ((u - x) * k) / n, z + ((v - z) * k) / n];
     let start = 0;
@@ -272,12 +275,14 @@ export function waterlooPark(b, t, data) {
   driveTrees(data);
   drawTerrain(b, t);
   trailPaint(b.group);
-  banks(b.walls);
+  const edges = waterEdges();
+  banks(b.walls, edges);
   planWalls(b.walls, parkWalls);
   eastPlayground(b, t);
   bauerDetails(b, t);
   parkBarnshell(b, t);
   silverFountains(b.group);
+  silverLakeEdge(b.group, edges);
 }
 
 const tones = {

@@ -179,7 +179,13 @@ export function lakeBeds(set, reed, sedge, flowers, brush, lowBrush) {
     124,
   );
   // Broken reed beds leave long, open views from the marsh boardwalks.
-  for (const bank of [
+  for (const bank of boardwalkReeds())
+    set(reed, 2.19, roots(bank, 0.21), 92);
+}
+
+// The shorter, dry-bank cattails follow these same groups on the refitted shore.
+export function boardwalkReeds() {
+  return [
     [
       [767.3, 1050.22, 0.93, 0.87],
       [770.26, 1049.22, 2.69, 0.96],
@@ -208,6 +214,5 @@ export function lakeBeds(set, reed, sedge, flowers, brush, lowBrush) {
       [981.45, 1144.16, 2.81, 0.82],
       [978.52, 1150.03, 0.88, 0.97],
     ],
-  ])
-    set(reed, 2.19, roots(bank, 0.21), 92);
+  ];
 }
