@@ -1,11 +1,46 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Raycaster, Vector3 } from "three";
 import { offlineWorld } from "../scripts/offline-world.mjs";
-import { parkBridges, boardwalks, faceGrade, parkTerrain } from "../src/park-grade.js";
+import { parkBridges, boardwalks, faceGrade, parkGrade, parkTerrain } from "../src/park-grade.js";
 import { parkTrails } from "../src/park-trail-network.js";
 import { lakeCrossings } from "../src/park-rail.js";
 import { groundY } from "../src/motion.js";
 import { arrival, byId } from "../src/places.js";
+
+test("Bauer paint and post sprays stay on the splash pad apron", async () => {
+  const { world } = await offlineWorld({ withBuildings: ["Bauer"] });
+  let apron;
+  world.group.getObjectByName("Bauer").traverse((mesh) => {
+    if (mesh.userData.surface === "Park • wet apron") apron = mesh;
+  });
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+  ray.layers.enableAll();
+  const paint = world.group.getObjectByName("Bauer splash pad paint");
+  const vertices = paint.geometry.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    ray.ray.origin.fromBufferAttribute(vertices, i);
+    const hit = ray.intersectObject(apron)[0];
+    assert.ok(hit && hit.distance > 0 && hit.distance < 0.01);
+  }
+  const jets = world.group.getObjectByName("Bauer splash pad");
+  const { position, flight, drop } = jets.geometry.attributes;
+  const posts = new Set();
+  for (let i = 0; i < position.count; i++) {
+    if (!drop.getX(i)) continue;
+    const x = position.getX(i),
+      z = position.getZ(i);
+    posts.add(x + "/" + z);
+    const angle = flight.getZ(i),
+      reach = flight.getW(i);
+    const y = parkGrade(
+      x + reach * Math.cos(angle),
+      z + reach * Math.sin(angle),
+    );
+    assert.ok(Math.abs(position.getY(i) - drop.getX(i) - y) < 0.001);
+  }
+  assert.equal(posts.size, 4);
+});
 
 test("Laurel stays paved past the promenade, garden and playground walks", () => {
   const { faces } = parkTerrain();

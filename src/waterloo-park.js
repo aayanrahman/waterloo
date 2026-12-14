@@ -3,7 +3,7 @@ import * as T from "three";
 import { parkTrees } from "./park-trees.js";
 import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
-import { silverFountains } from "./park-finish.js";
+import { bauerDetails, silverFountains } from "./park-finish.js";
 import { parkTrails } from "./park-trail-network.js";
 import { eastPlayground } from "./park-east-playground.js";
 import {
@@ -194,6 +194,7 @@ export function waterlooPark(b, t, data) {
   banks(b.walls);
   planWalls(b.walls, parkWalls);
   eastPlayground(b, t);
+  bauerDetails(b, t);
   silverFountains(b.group);
 }
 

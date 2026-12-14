@@ -1,6 +1,7 @@
 import * as T from "three";
 import { glazing } from "./glazing.js";
 import { canvas } from "./build.js";
+import { parkGrade } from "./park-grade.js";
 import { waterSurface, creekTime, fountainAt } from "./water-surface.js";
 
 // Existing scanned materials use metre repeats. The GLBs contain no
@@ -23,8 +24,8 @@ const palette = {
   "moss rubber": ["pebbled", 0.427, 1.113, 0.809, 0.196],
   "sunflower rubber": ["pebbled", 2.918, 1.874, 0.53, 0.166],
   corn: ["wood", 1.418, 1.22, 0.681, 0.202],
-  "artificial grass": ["grass", 0.43, 0.856, 0.858, 0.27],
-  "wet apron": ["road", 0.591, 0.691, 0.847, 0.141],
+  "artificial grass": ["grass", 0.54, 1.36, 0.87, 0.27],
+  "wet apron": ["path", 1.48, 1.56, 1.59, 0.141],
   "buff edging": ["stone", 1.486, 0.972, 0.692, 0.308],
   "shade cloth": ["road", 0.61, 0.59, 0.528, 0.13],
   hardscape: ["road", 0.86, 0.893, 0.95, 0.19],
@@ -160,15 +161,111 @@ export function finishPark(o, name, t) {
   }
 }
 
+// Heights above the survey include the stainless nozzle plates in Bauer.glb.
+const padJets = [
+  // x, z, rise, spread, droplets
+  [490.79, 903.56, 0.56, 0.24, 26],
+  [498.3, 910.63, 0.394, 0.34, 19],
+  [501.92, 905.87, 1.137, 0.332, 37],
+  [503.42, 913.9, 0.91, 0.22, 32],
+  [493.7, 911.73, 0.47, 0.29, 22],
+  [506.47, 912.63, 0.68, 0.203, 32],
+  [505.11, 901.93, 0.54, 0.24, 26],
+];
+
+export function bauerDetails(b, t) {
+  // The wet apron is 2 mm above grade. Keep the paint below the turf lips.
+  const positions = [],
+    colors = [],
+    indices = [];
+  function band(x, z, rx, rz, width, color, turn) {
+    const paint = new T.Color(color);
+    const spiral = turn !== undefined;
+    const steps = spiral ? 28 : 12;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const angle = Math.PI * (spiral ? turn + 2.32 * u : 2 * u);
+      const r = spiral ? 0.27 + 0.73 * u : 1;
+      const w = spiral ? 0.02 + width * Math.sin(Math.PI * u) : width;
+      const j = positions.length / 3;
+      for (const side of [-1, 1]) {
+        const a = x + (rx * r + side * w) * Math.cos(angle);
+        const c = z + (rz * r + side * w) * Math.sin(angle);
+        positions.push(a, parkGrade(a, c) + 0.009, c);
+        colors.push(paint.r, paint.g, paint.b);
+      }
+      if (i) indices.push(j - 2, j, j - 1, j - 1, j, j + 1);
+    }
+  }
+  for (const [x, z] of padJets)
+    band(x, z, 0.31, 0.31, 0.08, 0xf3ad36);
+  const wave = (i, rx, rz, turn, color) => {
+    const [x, z] = padJets[i];
+    band(x, z, rx, rz, 0.35, color, turn);
+  };
+  wave(0, 3.7, 1.95, -0.24, 0x20adaf);
+  wave(2, 3.85, 3.12, 0.34, 0x238ab8);
+  wave(4, 2.32, 2.38, 0.05, 0x238ab8);
+  wave(5, 2.1, 2.42, 0.46, 0x20adaf);
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const paint = t.painted.clone();
+  paint.vertexColors = true;
+  paint.roughness = 0.68;
+  paint.metalness = 0;
+  paint.polygonOffset = true;
+  paint.polygonOffsetUnits = -3;
+  const mesh = new T.Mesh(geometry, paint);
+  mesh.name = "Bauer splash pad paint";
+  mesh.receiveShadow = true;
+  b.group.add(mesh);
+
+  // Steel angles along the two long edges of each existing grind ledge.
+  // Measure each cap end above its own grade across the two lower runs.
+  for (const [x, z, h, u, v, k, width] of [
+    [493.601, 933.001, 0.492, 496.234, 932.919, 0.352, 0.43],
+    [493.571, 934.521, 0.492, 496.204, 934.439, 0.352, 0.43],
+    [504.063, 940.625, 0.438, 504.178, 943.732, 0.426, 0.89],
+    [489.226, 944.477, 0.431, 487.63, 947.991, 0.433, 1.82],
+    [502.25, 951.592, 0.497, 502.37, 955.37, 0.36, 0.85],
+  ]) {
+    const y = parkGrade(x, z) + h,
+      end = parkGrade(u, v) + k;
+    const yaw = -Math.atan2(v - z, u - x),
+      run = Math.hypot(u - x, v - z);
+    for (const d of [-1, 1]) {
+      const offset = d * (width / 2 - 0.022);
+      b.box(
+        (x + u) / 2 + Math.sin(yaw) * offset,
+        (y + end) / 2 - 0.018,
+        (z + v) / 2 + Math.cos(yaw) * offset,
+        Math.hypot(run, end - y),
+        0.062,
+        0.072,
+        0xb7c5c9,
+        yaw,
+        0,
+        Math.atan2(end - y, run),
+        t.zinc,
+      );
+    }
+  }
+}
+
 // Water rises from individual nozzles. A droplet follows a parabola
 // back to the surface. No per-frame CPU updates or extra render passes.
 export function silverFountains(group) {
   const sprays = (name) => {
     const p = [],
-      v = [];
+      v = [],
+      drops = [];
     const spray = (x, y, z, h, r, n) => {
       for (let i = 0; i < n; i++) {
         p.push(x, y, z);
+        drops.push(0);
         v.push(
           i / n,
           Math.sqrt((8 * h) / 9.81) * (0.83 + 0.17 * Math.sin(i * 3.851)),
@@ -177,17 +274,33 @@ export function silverFountains(group) {
         );
       }
     };
-    return { spray, add: () => drawJets(group, name, p, v) };
+    // The four post outlets point along +z. Allow for the lower landing
+    // surface when computing the time from the crest to the concrete.
+    const post = (x, z, height, reach) => {
+      const y = parkGrade(x, z) + height;
+      for (let i = 0; i < 32; i++) {
+        const angle = Math.PI / 2 + 0.047 * Math.sin(i * 2.4);
+        const r = reach + 0.12 * Math.cos(i * 3.85);
+        const drop =
+          y - parkGrade(x + r * Math.cos(angle), z + r * Math.sin(angle));
+        const rise = 0.21 + 0.045 * Math.sin(i * 1.7);
+        const time =
+          Math.sqrt((2 * rise) / 9.81) + Math.sqrt((2 * (rise + drop)) / 9.81);
+        p.push(x, y, z);
+        v.push(i / 32, time, angle, r);
+        drops.push(drop);
+      }
+    };
+    return { spray, post, add: () => drawJets(group, name, p, v, drops) };
   };
   // The splash pad sits 400 m away. Give it its own culling bounds.
   const pad = sprays("Bauer splash pad");
-  pad.spray(490.79, -8.063, 903.56, 0.56, 0.24, 26);
-  pad.spray(498.3, -8.147, 910.63, 0.394, 0.34, 19);
-  pad.spray(501.92, -8.229, 905.87, 1.137, 0.332, 37);
-  pad.spray(503.42, -8.15, 913.9, 0.91, 0.22, 32);
-  pad.spray(493.7, -8.096, 911.73, 0.47, 0.29, 22);
-  pad.spray(506.47, -8.187, 912.63, 0.68, 0.203, 32);
-  pad.spray(505.11, -8.303, 901.93, 0.54, 0.24, 26);
+  for (const [x, z, h, r, n] of padJets)
+    pad.spray(x, parkGrade(x, z) + 0.048, z, h, r, n);
+  pad.post(489.92, 905.66, 0.888, 1.35);
+  pad.post(505.7, 903.64, 0.904, 2.28);
+  pad.post(505.6, 908.04, 0.912, 2.1);
+  pad.post(495.86, 912.04, 0.87, 1.72);
   pad.add();
   const lake = sprays("Silver Lake fountain jets");
   const cx = 889.77,
@@ -221,10 +334,11 @@ export function silverFountains(group) {
   }
   lake.add();
 }
-function drawJets(group, name, p, v) {
+function drawJets(group, name, p, v, drops) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(p, 3));
   geometry.setAttribute("flight", new T.Float32BufferAttribute(v, 4));
+  geometry.setAttribute("drop", new T.Float32BufferAttribute(drops, 1));
   geometry.computeBoundingSphere();
   geometry.boundingSphere.radius += 1.3;
   const material = new T.PointsMaterial({
@@ -237,12 +351,12 @@ function drawJets(group, name, p, v) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.creekTime = creekTime;
     shader.vertexShader =
-      "uniform float creekTime; attribute vec4 flight;\n" +
+      "uniform float creekTime; attribute vec4 flight; attribute float drop;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
      float phase=fract(flight.x+creekTime/flight.y);
-     transformed.y+=4.905*flight.y*flight.y*phase*(1.-phase);
+     transformed.y+=phase*(4.905*flight.y*flight.y*(1.-phase)-drop);
      transformed.xz+=vec2(cos(flight.z),sin(flight.z))*flight.w*phase;`,
       );
     shader.fragmentShader = shader.fragmentShader.replace(
