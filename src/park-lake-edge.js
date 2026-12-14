@@ -65,6 +65,57 @@ function cattail(face, post) {
   post(0x62371e, 1.23, 1.51, 0.04, 5, 1.21);
 }
 
+// Cheap instanced bulrush: thin stem, hot-dog capsule seed head, and two narrow blades.
+function bulrush(face, post) {
+  post(0x6b7c35, 0, 1.62, 0.016, 4);
+  // Capsule-like brown seed head with tapered bottom and top.
+  post(0x5a3018, 1.18, 1.48, 0.048, 6, 1.13);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3,
+      b = ((i + 1) * Math.PI) / 3;
+    face(0x4c2814, [0, 1.12, 0], polar(a, 0.048, 1.18), polar(b, 0.048, 1.18));
+    face(0x6c3c22, [0, 1.54, 0], polar(b, 0.048, 1.48), polar(a, 0.048, 1.48));
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1 + 0.4;
+    const mid = polar(a, 0.09, 0.75);
+    const tip = polar(a, 0.16, 1.22);
+    face(i % 2 ? 0x556c2c : 0x6f8239, [0, 0, 0], polar(a - 0.18, 0.05, 0.55), mid);
+    face(0x7c9041, polar(a - 0.18, 0.05, 0.55), tip, mid);
+  }
+}
+
+// Low, rounded shrub mass in layered greens for a dense GTA-style bank edge.
+function shrubMass(face) {
+  const greens = [0x2c4a20, 0x3a5d29, 0x486e32, 0x587d3a];
+  const lobes = [
+    [0, 0, 0, 0.85, 0.72],
+    [0.36, 0, 0.18, 0.58, 0.54],
+    [-0.34, 0, -0.14, 0.62, 0.58],
+    [0.08, 0, -0.34, 0.52, 0.48],
+  ];
+  const sides = 7;
+  for (let l = 0; l < lobes.length; l++) {
+    const [ox, , oz, rx, h] = lobes[l];
+    const ring = (r, y) =>
+      Array.from({ length: sides }, (_, i) => {
+        const a = (i * 2 * Math.PI) / sides + l * 0.45;
+        const wob = 1 + 0.12 * Math.sin(i * 2.3 + l);
+        return [ox + Math.cos(a) * r * wob, y, oz + Math.sin(a) * r * wob];
+      });
+    const base = ring(rx * 0.88, -0.14);
+    const mid = ring(rx, h * 0.48);
+    const top = ring(rx * 0.58, h * 0.88);
+    const crown = [ox, h, oz];
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      face(greens[0], base[i], mid[i], mid[j], base[j]);
+      face(greens[(i + l) % 2 ? 1 : 2], mid[i], top[i], top[j], mid[j]);
+      face(greens[(i + l) % 3 ? 2 : 3], top[i], crown, top[j]);
+    }
+  }
+}
+
 // Measured in metres at unit scale. The thin bedding plane follows the
 // chipped rim of the limestone. Rounded fieldstones have a narrower crown.
 const rockForms = [
@@ -341,9 +392,173 @@ export function silverLakeEdge(group, edges) {
     mobileGraphics ? list.filter((_, i) => i % 2 === 0) : list;
   batch("reeds", reed, thin(reeds.filter((_, i) => i % 3 !== 0)));
   batch("cattails", cattail, thin(reeds.filter((_, i) => i % 3 === 0)));
+  batch("bulrushes", bulrush, thin(coveBulrushes(shore)));
+  batch("shrubs", shrubMass, thin(shorelineShrubs(shore)));
   shorelineRocks(group, material, shore);
   batch("beach umbrellas", parasol, umbrellas, 0.04);
   batch("beach towels", towel, towels, 0.34);
+}
+
+function surfaceChecker(allowedKinds, forbiddenKinds, minX = 580, minZ = 920) {
+  const { points, faces } = parkTerrain();
+  const plan = points.map(([x, z]) => new T.Vector3(x, 0, z));
+  const allowed = [],
+    forbidden = [];
+  for (const kind of [...allowedKinds, ...forbiddenKinds]) {
+    const indices = faces[kind];
+    if (!indices) continue;
+    const isAllowed = allowedKinds.includes(kind);
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = plan[indices[i]],
+        b = plan[indices[i + 1]],
+        c = plan[indices[i + 2]];
+      if (Math.max(a.x, b.x, c.x) < minX || Math.max(a.z, b.z, c.z) < minZ)
+        continue;
+      const triangle = new T.Triangle(a, b, c);
+      const bounds = new T.Box3().setFromPoints([a, b, c]).expandByScalar(2.4);
+      (isAllowed ? allowed : forbidden).push({ triangle, bounds });
+    }
+  }
+  const deck = (a, b, width) => [
+    new T.Line3(new T.Vector3(a[0], 0, a[1]), new T.Vector3(b[0], 0, b[1])),
+    width / 2,
+  ];
+  const decks = [
+    ...parkBridges.map(([a, b, w]) => deck(a, b, w)),
+    ...boardwalks.flatMap((line) =>
+      line.slice(1).map((b, i) => deck(line[i], b, boardwalkWidth)),
+    ),
+  ];
+  const p = new T.Vector3(),
+    q = new T.Vector3();
+  return (x, z, radius) => {
+    p.set(x, 0, z);
+    return (
+      (!allowed.length ||
+        allowed.some(
+          ({ triangle, bounds }) =>
+            bounds.containsPoint(p) && triangle.containsPoint(p),
+        )) &&
+      !forbidden.some(
+        ({ triangle, bounds }) =>
+          bounds.containsPoint(p) &&
+          triangle.closestPointToPoint(p, q).distanceToSquared(p) <
+            radius * radius,
+      ) &&
+      decks.every(
+        ([line, w]) =>
+          line.closestPointToPoint(p, true, q).distanceTo(p) > w + radius,
+      )
+    );
+  };
+}
+
+// Dense clumps of 10-30 cattails/bulrushes in shallow edge water and on wet banks,
+// focused on the quieter north and west coves and mixed with existing marsh edges.
+function coveBulrushes(shore) {
+  const random = seeded(918273645);
+  const clear = surfaceChecker(
+    [],
+    ["path", "walk", "trail", "gravel", "sand", "road", "street"],
+  );
+  const poses = [];
+  const clumps = [];
+  for (const edge of shore) {
+    if (edge.length < 2.2) continue;
+    const [mx, mz] = edge.at(edge.length * 0.5, 0);
+    // Focus on the quieter west inlet and north/northwest coves, keeping the beach open.
+    const inQuietCove = mx >= 595 && mx <= 855 && mz >= 932 && mz <= 1068;
+    const inEastCove = mx >= 960 && mx <= 1080 && mz >= 985 && mz <= 1120;
+    if (!inQuietCove && !inEastCove) continue;
+    if (clumps.some(([u, v]) => Math.hypot(u - mx, v - mz) < 11)) continue;
+    const target = 12 + Math.floor(random() * 17); // 12 to 28 stems per clump
+    const added = [];
+    for (let attempt = 0; attempt < target * 4 && added.length < target; attempt++) {
+      const s = edge.length * (0.1 + random() * 0.8);
+      // Mix shallow edge water (-0.85..-0.12) and wet bank (0.12..1.05).
+      const d = random() < 0.52 ? -0.12 - random() * 0.72 : 0.12 + random() * 0.92;
+      const [a, b] = edge.at(s, d);
+      const grade = parkGrade(a, b);
+      if (grade > edge.level + 0.55 || grade < edge.level - 0.85) continue;
+      if (parkLevel(a, b) !== grade) continue;
+      if (!clear(a, b, 0.35)) continue;
+      if (added.some(([u, v]) => (u - a) ** 2 + (v - b) ** 2 < 0.16 ** 2))
+        continue;
+      added.push([
+        a,
+        b,
+        random() * Math.PI * 2,
+        0.82 + random() * 0.36,
+        0.8 + random() * 0.48,
+        0.78 + random() * 0.36,
+      ]);
+    }
+    if (added.length >= 10) {
+      poses.push(...added);
+      clumps.push([mx, mz]);
+      if (clumps.length >= 14) break;
+    }
+  }
+  return poses;
+}
+
+// Low, rounded shrub masses in loose clumps on bare grass banks between path and water,
+// leaving sightlines to the water and Perimeter Institute open.
+function shorelineShrubs(shore) {
+  const random = seeded(44192837);
+  const clear = surfaceChecker(
+    ["grass"],
+    ["water", "path", "walk", "trail", "gravel", "sand", "road", "street"],
+  );
+  const poses = [];
+  const clumps = [];
+  for (const edge of shore) {
+    if (edge.length < 3.0) continue;
+    const [mx, mz] = edge.at(edge.length * 0.5, 0);
+    // Keep north beach / fountain promenade sightline open.
+    if (mx > 820 && mx < 965 && mz < 1025) continue;
+    // Keep south shore sightline to Perimeter Institute open.
+    if (mx > 730 && mx < 915 && mz > 1055) continue;
+    // Keep bridge approaches open.
+    if (
+      parkBridges.some(([a, b]) =>
+        [a, b].some(([u, v]) => Math.hypot(u - mx, v - mz) < 14),
+      )
+    )
+      continue;
+    if (clumps.some(([u, v]) => Math.hypot(u - mx, v - mz) < 18)) continue;
+    const count = 3 + Math.floor(random() * 3); // 3-5 shrubs per loose clump
+    const added = [];
+    for (let i = 0; i < count * 3 && added.length < count; i++) {
+      const s = edge.length * (0.15 + random() * 0.7);
+      const d = 2.4 + random() * 2.8;
+      const [a, b] = edge.at(s, d);
+      const size = 0.85 + random() * 0.65;
+      const height = 0.72 + random() * 0.55;
+      if (parkLevel(a, b) !== parkGrade(a, b)) continue;
+      if (!clear(a, b, 1.15 * size)) continue;
+      if (
+        added.some(
+          ([u, v]) => (u - a) ** 2 + (v - b) ** 2 < (0.85 * size) ** 2,
+        )
+      )
+        continue;
+      added.push([
+        a,
+        b,
+        random() * Math.PI * 2,
+        size,
+        height,
+        0.78 + random() * 0.34,
+      ]);
+    }
+    if (added.length >= 2) {
+      poses.push(...added);
+      clumps.push([mx, mz]);
+      if (clumps.length >= 16) break;
+    }
+  }
+  return poses;
 }
 
 // Use the actual surface triangles and deck widths to allow for each

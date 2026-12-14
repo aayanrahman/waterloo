@@ -95,4 +95,30 @@ test("Silver Lake rocks bed into the dry shoreline and other props meet the grou
     }
   }
   assert.ok(count < 650);
+
+  // Verify the new bulrushes (shallow water + wet banks) and shoreline shrubs (grass banks).
+  const bulrushes = world.group.getObjectByName("Silver Lake bulrushes");
+  assert.ok(bulrushes?.isInstancedMesh && bulrushes.count >= 100 && bulrushes.count <= 420, "bulrushes count");
+  for (let i = 0; i < bulrushes.count; i++) {
+    bulrushes.getMatrixAt(i, m);
+    const { x, y, z } = p.setFromMatrixPosition(m);
+    assert.ok(Math.abs(y - parkGrade(x, z)) < 0.0001, `bulrush grade ${x} ${z}`);
+    assert.equal(parkLevel(x, z), parkGrade(x, z), `bulrush deck ${x} ${z}`);
+    p.y = 0;
+    assert.ok(distanceTo(paths) > 0.25, `bulrush path ${x} ${z}`);
+    assert.ok(distanceTo(sand) > 0.25, `bulrush sand ${x} ${z}`);
+  }
+
+  const shrubs = world.group.getObjectByName("Silver Lake shrubs");
+  assert.ok(shrubs?.isInstancedMesh && shrubs.count >= 15 && shrubs.count <= 90, "shrubs count");
+  for (let i = 0; i < shrubs.count; i++) {
+    shrubs.getMatrixAt(i, m);
+    const { x, y, z } = p.setFromMatrixPosition(m);
+    assert.ok(Math.abs(y - parkGrade(x, z)) < 0.0001, `shrub grade ${x} ${z}`);
+    assert.equal(parkLevel(x, z), parkGrade(x, z), `shrub deck ${x} ${z}`);
+    p.y = 0;
+    assert.ok(distanceTo(water) > 0.8, `shrub water ${x} ${z}`);
+    assert.ok(distanceTo(paths) > 0.8, `shrub path ${x} ${z}`);
+    assert.ok(distanceTo(sand) > 0.8, `shrub sand ${x} ${z}`);
+  }
 });
