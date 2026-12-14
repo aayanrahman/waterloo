@@ -9,6 +9,7 @@ import { gatheringFinish } from "./gathering-finish";
 import { workshopVinyl } from "./workshop-vinyl";
 import { finishE2 } from "./e2-finish.js";
 import { finishPark } from "./park-finish.js";
+import { animateSwings } from "./park-swings.js";
 import { finishSouthRing } from "./south-finish.js";
 import { finishTatham } from "./tatham.js";
 import { finishSouthHall } from "./sch-finish.js";
@@ -869,6 +870,11 @@ export async function loadModels(
         if (southRoad) finishSouthRing(o, name, textures);
         if (name.startsWith("Park • ")) finishPark(o, name, textures);
         if (
+          code === "Victorian" &&
+          (name === "Park • oil black" || name === "Park • charcoal rubber")
+        )
+          animateSwings(o);
+        if (
           code === "Plaza" ||
           code === "MarketRow" ||
           code === "SouthShops" ||
@@ -898,7 +904,8 @@ export async function loadModels(
         if ((code === "ION" || code === "ION-Park") && name === "Heated glazing") o.castShadow = false;
         o.receiveShadow = true;
         fixedBounds(o);
-        if (hasDistant) visiblePages(o);
+        // Static page bounds do not include the travel of the chains.
+        if (hasDistant && !o.geometry.attributes.swing) visiblePages(o);
       });
       if (!hasDistant) prepareSkyline(scene, names);
       scene.userData.range = 300;

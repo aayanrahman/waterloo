@@ -2,6 +2,7 @@ import { mobileGraphics } from "./render-budget.js";
 import * as T from "three";
 import { fixedBounds } from "./static-bounds";
 import { prepareDetail } from "./detail";
+import { animateSwings } from "./park-swings.js";
 
 import { paint } from "./distance-colours.js";
 const sunMaterial = new T.MeshBasicMaterial();
@@ -89,6 +90,7 @@ export function prepareSkyline(scene, names, shadowOnly = false) {
       o.raycast = () => {};
       scene.add(o);
       o.updateMatrixWorld(true);
+      if (scene.name === "Victorian") animateSwings(o, material === sunMaterial);
       fixedBounds(o);
       return o;
     }

@@ -57,7 +57,7 @@ The spring imagery resolves two net lanes southwest of the angled parking rows, 
 
 The [Eby Farm Playground site plan](https://www.engagewr.ca/eby-farm-playground/council-approved-funding-to-begin-construction) identifies the sand play arc, junior play surface and orchard. I matched it to the orange monarch shades, barn slide, tractor and stalls in the [City's completion photos](https://www.engagewr.ca/eby-farm-playground). The imagery service labels layer 44 as spring 2024. The orchard and junior equipment are already visible on that layer, although the City records the second phase complete in fall 2025. Treat the date of this part of the mosaic as uncertain. The [live animal display ended](https://www.waterloo.ca/news/posts/city-of-waterloo-council-summary-november-18-2024/). The old pens are open lawn here, with the red-roofed maintenance barn retained from the roof survey.
 
-The four radial paths, central beds, seating, east play tower and Park Inn striping use the municipal aerial. The plant palette and play details are approximate. The lower Eby deck can be approached by its short steps, and the tower near the gardens has a two-part ramp. The slides and swings are fixed scenery.
+The four radial paths, central beds, seating, east play tower and Park Inn striping use the municipal aerial. The plant palette and play details are approximate. The lower Eby deck can be approached by its short steps, and the tower near the gardens has a two-part ramp. The slides stay fixed while the two swings by the east tower sway gently out of sync.
 
 ## University Stadium and Knight-Newbrough Field
 
