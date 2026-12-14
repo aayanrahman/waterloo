@@ -3,8 +3,10 @@ import * as T from "three";
 import { parkTrees } from "./park-trees.js";
 import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
-import { silverFountains } from "./park-finish.js";
+import { bauerDetails, silverFountains } from "./park-finish.js";
 import { parkTrails } from "./park-trail-network.js";
+import { eastPlayground } from "./park-east-playground.js";
+import { parkBarnshell } from "./park-barnshell.js";
 import { silverLakeEdge } from "./park-lake-edge.js";
 import {
   boardwalks,
@@ -276,6 +278,9 @@ export function waterlooPark(b, t, data) {
   const edges = waterEdges();
   banks(b.walls, edges);
   planWalls(b.walls, parkWalls);
+  eastPlayground(b, t);
+  bauerDetails(b, t);
+  parkBarnshell(b, t);
   silverFountains(b.group);
   silverLakeEdge(b.group, edges);
 }

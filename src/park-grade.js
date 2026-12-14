@@ -1,6 +1,7 @@
 import { seagramName, seagramHeight } from "./seagram-east.js";
 import { parkTable } from "./park-rail.js";
 import { classifyParkTrails } from "./park-trails.js";
+import { barnshellLevel } from "./park-barnshell.js";
 import land from "./park-land.json" with { type: "json" };
 import { southParkStations } from "./south-grade.js";
 
@@ -226,6 +227,8 @@ const eastPlayWalk = [
   [944.17, 960.743, 939.62, 959.575, -6.445, -6.488],
 ];
 export function parkLevel(x, z) {
+  const stage = barnshellLevel(x, z);
+  if (stage !== undefined) return stage;
   const drive = seagramHeight(x, z);
   if (drive !== undefined) return drive;
   if (x > 875 && x < 1052 && z > 535 && z < 643) {

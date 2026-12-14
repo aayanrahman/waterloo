@@ -11,6 +11,7 @@ import {
 } from "./building-cache.js";
 import { fixedBounds } from "./static-bounds";
 import { visiblePages } from "./visible-pages.js";
+import { animateSwings } from "./park-swings.js";
 import { baseOf, models } from "./model-list.js";
 import { loadModels } from "./models";
 import { textures } from "./build";
@@ -79,8 +80,9 @@ async function distant(code) {
   for (const part of [group, caster]) {
     part.updateMatrixWorld(true);
     for (const o of part.children) {
+      if (code === "Victorian") animateSwings(o, part === caster);
       fixedBounds(o);
-      visiblePages(o, true);
+      if (!o.geometry.attributes.swing) visiblePages(o, true);
     }
   }
   return {
