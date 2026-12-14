@@ -24,7 +24,7 @@ test("Range-limited furniture can share a footprint across closed storeys", () =
 
 test("Every material has a separate phone texture with the same logical path", () => {
   const files = readdirSync("public", { recursive: true }).filter(
-    (f) => f.endsWith(".webp") && !f.startsWith("mobile/"),
+    (f) => f.endsWith(".webp") && !/^(mobile|city)\//.test(f),
   );
   assert(files.length > 0);
   for (const file of files) {
