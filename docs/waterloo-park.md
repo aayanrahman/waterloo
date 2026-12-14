@@ -81,6 +81,8 @@ Use `node --test test/waterloo-park.test.js` to check arrival positions, both cr
 
 ## Perimeter Institute
 
+From Silver Lake, staggered black aluminium panels and narrow strips of reflective glass form a dark band beside the Hawking Centre’s gold screens. A silver edge separates the offices from the shaded piers and still reflecting pond below.
+
 The location of the original perimeter walls, reflecting pond, atrium roof and the addition came from the aligned 2024 roof view and the 2018 roof returns. The southwest corner is (833, 1133.54) in game metres. The side parallel to the offices runs at 25.91 degrees clockwise from +x. The lower apron is at −8.151 m. The building sits outside the public park. The undercroft and pond path are accessible, the inside is represented through glazing.
 
 * For the [Saucier + Perrotte building](https://www.archdaily.com/12293/perimeter-institute-for-theoretical-physics-saucier-perrotte-architectes) I studied the library slit, offset office bays above the water, black cladding and folded silver shades.
