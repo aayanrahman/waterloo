@@ -26,6 +26,7 @@ import * as T from "three";
 import { textures } from "./build";
 
 import { models, baseOf } from "./model-list.js";
+import { seatSpecimens } from "./quantum-garden.js";
 export { models } from "./model-list.js";
 
 // A single truncated tactile dome repeats on both edge colours.
@@ -100,6 +101,7 @@ export async function loadModels(
       scene.position.set(x, base, z);
       scene.name = code;
       scene.updateMatrixWorld(true);
+      if (code === "QNC") seatSpecimens(scene);
       const names = new Map();
       scene.traverse((o) => {
         if (!o.isMesh) return;
