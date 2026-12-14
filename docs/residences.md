@@ -4,25 +4,27 @@ A guide for adding one enterable residence, written so that a person or a coding
 
 ## Where things stand
 
-| Residence                                                                   | Today                                                                                                              |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| New Residence Building (NRB)                                                | Model, walkable floors, doors, seats and tests. The best example to copy.                                          |
-| Blair, Fergus, Hespeler                                                     | Models and Phillip Square. The Blair shops are walk-in. Suites are out of scope, see [residence.md](residence.md). |
-| Elora House                                                                 | Model and walk-in shops, see [elora.md](elora.md).                                                                 |
-| Village 1, Mackenzie King Village, UW Place, Minota Hagey, Claudette Millar | No dedicated model or module.                                                                                      |
-| Conrad Grebel, St. Jerome's, United, Renison residences                     | No dedicated model or module.                                                                                      |
+| Residence                    | Today                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| New Residence Building (NRB) | Model, walkable floors, doors, seats and tests. The best example to copy.                                          |
+| Blair, Fergus, Hespeler      | Models and Phillip Square. The Blair shops are walk-in. Suites are out of scope, see [residence.md](residence.md). |
+| Elora House                  | Model and walk-in shops, see [elora.md](elora.md).                                                                 |
+| UW Place                     | Wilmot and Wellesley Courts already have models. See `src/university-place.js` and `src/uwp-*.js`.                 |
+| Other residences             | Check `src/model-list.js`, open PRs and work in progress before picking a site.                                    |
+
+Work is underway on UW Place, Claudette Millar Hall, Village 1, Ron Eydt Village, Mackenzie King Village and the university colleges. Coordinate with the maintainers before starting overlapping work.
 
 ## Rules
 
 - One residence per branch and per pull request.
-- Common areas first: entrance, lobby, lounges, stairs, hallways. Then one example room if there is a public source for it.
+- Start with the entrance, lobby, lounges, stairs and hallways. Then one example room if there is a public source for it.
 - Work from public photos and plans, and list them in `public/credits.md`. Say what is estimated.
 - Do not copy floor plans or survey imagery into the repository or the game.
 - Leave other buildings alone.
 
 ## Layout
 
-Put new residences in their own folder, so parallel work does not collide:
+Extend existing modules in place. For a new residence, one possible layout groups its files together.
 
 ```
 src/residences/<id>/
@@ -37,17 +39,18 @@ Inside these folders, write imports with the file extension (`"../../build.js"`)
 
 ## Wiring into the map
 
-Each of these needs a small edit. Keep it to an import and a line or two.
+Use the relevant hooks below. Keep edits in shared files small.
 
-| File                  | Add                                                                    |
-| --------------------- | ---------------------------------------------------------------------- |
-| `src/architecture.js` | Call the build function, and skip the generic shell for this footprint |
-| `src/openings.js`     | The doors                                                              |
-| `src/motion.js`       | The walkable height                                                    |
-| `src/main.js`         | The room name shown on screen                                          |
-| `src/places.js`       | The map destination                                                    |
+| File                  | Add                                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/model-list.js`   | Register the origin for `public/art/<id>.glb`. Include the editable scene in `models/` and generate the distant mesh with `node scripts/mobile-campus.mjs`. |
+| `src/architecture.js` | Call the build function, and skip the generic shell for this footprint                                                                                      |
+| `src/openings.js`     | The doors                                                                                                                                                   |
+| `src/motion.js`       | The walkable height                                                                                                                                         |
+| `src/main.js`         | The room name shown on screen                                                                                                                               |
+| `src/places.js`       | The map destination                                                                                                                                         |
 
-To see how NRB does each one, search for `nrb` in those files.
+For a working example, search for `nrb` in those files and read [the NRB entrance and collision code](../src/nrb.js).
 
 ## Done means
 
