@@ -82,7 +82,7 @@ test("Waterloo Park grass wears at shared path edges and leaves open lawn clear"
   const { points, faces } = parkTerrain();
   const key = (x, z) => Math.round(x * 100) + "," + Math.round(z * 100);
   const edges = new Set();
-  for (const kind of ["path", "trail", "walk", "gravel", "sand"])
+  for (const kind of ["path", "trail", "asphalt", "walk", "gravel", "sand"])
     for (const id of faces[kind]) edges.add(key(...points[id]));
 
   let worn = 0,

@@ -46,7 +46,7 @@ const surfaces = {
 function grassWear(points, faces) {
   const edge = new Uint8Array(points.length);
   const busy = new Uint8Array(points.length);
-  for (const kind of ["path", "trail", "walk", "gravel", "sand"])
+  for (const kind of ["path", "trail", "asphalt", "walk", "gravel", "sand"])
     for (const id of faces[kind]) edge[id] = 255;
   for (const id of faces.sand) busy[id] = 255;
 
@@ -93,8 +93,8 @@ function parkGrass(lawn) {
          // Keep the falloff steep on long survey triangles. Sand and seating
          // get broader scuffs, with gaps even along a continuous path edge.
          float traffic = max(smoothstep(.72, 1., vGrassMask.r), vGrassMask.g);
-         float worn = traffic * smoothstep(.14, .82, fleck);
-         float brown = .55 * smoothstep(.73, .89, dry);
+         float worn = .32 * traffic * smoothstep(.14, .82, fleck);
+         float brown = .2 * smoothstep(.73, .89, dry);
          vec3 base = diffuseColor.rgb;
          vec3 earth = dot(base, vec3(.3, .6, .1)) * vec3(1.04, .72, .42);
          vec3 grass = mix(base * tint, earth, max(worn, brown));
