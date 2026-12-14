@@ -39,6 +39,8 @@ const palette = {
   "ivory block": ["stone", 1.853, 1.786, 1.421, 0.211],
   "butter brick": ["stone", 2.06, 1.935, 1.414, 0.139],
   "auburn oak": ["wood", 0.811, 0.572, 0.408, 0.418],
+  "weathered boards": ["wood", 0.29, 0.54, 1.07, 0.54],
+  "loft boards": ["wood", 0.44, 0.87, 1.9, 0.54],
   "enamel green": ["shingle", 0.128, 1.034, 0.917, 0.322],
   "smoke shingle": ["shingle", 0.398, 0.728, 0.872, 0.31],
   membrane: ["stone", 0.71, 0.7, 0.67, 0.32],

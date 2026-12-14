@@ -6,6 +6,7 @@ import { parkWalls } from "./park-walls.js";
 import { bauerDetails, silverFountains } from "./park-finish.js";
 import { parkTrails } from "./park-trail-network.js";
 import { eastPlayground } from "./park-east-playground.js";
+import { parkBarnshell } from "./park-barnshell.js";
 import {
   boardwalks,
   boardwalkWidth,
@@ -195,6 +196,7 @@ export function waterlooPark(b, t, data) {
   planWalls(b.walls, parkWalls);
   eastPlayground(b, t);
   bauerDetails(b, t);
+  parkBarnshell(b, t);
   silverFountains(b.group);
 }
 
