@@ -1,0 +1,310 @@
+[
+  {
+    "id": "01-aerial-overview",
+    "file": "docs/park-audit/01-aerial-overview.png",
+    "label": "Waterloo Park Picnic Orchard",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      760,
+      900
+    ],
+    "eye": [
+      900,
+      95,
+      1280
+    ],
+    "at": [
+      800,
+      -6,
+      980
+    ],
+    "fov": 56
+  },
+  {
+    "id": "02-silver-lake-fountains",
+    "file": "docs/park-audit/02-silver-lake-fountains.png",
+    "label": "Waterloo Park Silver Lake",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      888,
+      948
+    ],
+    "eye": [
+      888,
+      "stand",
+      948
+    ],
+    "at": [
+      892,
+      -6.4,
+      1008
+    ],
+    "fov": 46
+  },
+  {
+    "id": "03-laurel-trail-spine",
+    "file": "docs/park-audit/03-laurel-trail-spine.png",
+    "label": "Waterloo Park Laurel Trail",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      620,
+      780
+    ],
+    "eye": [
+      540,
+      40,
+      700
+    ],
+    "at": [
+      760,
+      -6,
+      990
+    ],
+    "fov": 52
+  },
+  {
+    "id": "04-eby-barn-barnshell",
+    "file": "docs/park-audit/04-eby-barn-barnshell.png",
+    "label": "Waterloo Park Picnic Orchard",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      770,
+      890
+    ],
+    "eye": [
+      770,
+      "stand",
+      890
+    ],
+    "at": [
+      730,
+      -4,
+      845
+    ],
+    "fov": 38
+  },
+  {
+    "id": "05-eby-playground",
+    "file": "docs/park-audit/05-eby-playground.png",
+    "label": "Waterloo Park East",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      800,
+      910
+    ],
+    "eye": [
+      800,
+      "stand",
+      910
+    ],
+    "at": [
+      748,
+      1,
+      862
+    ],
+    "fov": 40
+  },
+  {
+    "id": "06-east-playground",
+    "file": "docs/park-audit/06-east-playground.png",
+    "label": "Waterloo Park Silver Lake",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      900,
+      1000
+    ],
+    "eye": [
+      900,
+      "stand",
+      1000
+    ],
+    "at": [
+      948,
+      1,
+      962
+    ],
+    "fov": 40
+  },
+  {
+    "id": "07-splash-pad-skatepark",
+    "file": "docs/park-audit/07-splash-pad-skatepark.png",
+    "label": "Waterloo Park Basketball",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      540,
+      900
+    ],
+    "eye": [
+      540,
+      "stand",
+      900
+    ],
+    "at": [
+      498,
+      -8,
+      930
+    ],
+    "fov": 50
+  },
+  {
+    "id": "08-log-schoolhouse",
+    "file": "docs/park-audit/08-log-schoolhouse.png",
+    "label": "Waterloo Park East",
+    "ready": false,
+    "missing": [],
+    "stand": [
+      860,
+      930
+    ],
+    "eye": [
+      860,
+      "stand",
+      930
+    ],
+    "at": [
+      832,
+      -1,
+      900
+    ],
+    "fov": 34
+  },
+  {
+    "id": "09-grist-mill",
+    "file": "docs/park-audit/09-grist-mill.png",
+    "label": "Perimeter Institute",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      970,
+      1155
+    ],
+    "eye": [
+      970,
+      "stand",
+      1155
+    ],
+    "at": [
+      1045,
+      -4,
+      1178
+    ],
+    "fov": 40
+  },
+  {
+    "id": "10-bridges",
+    "file": "docs/park-audit/10-bridges.png",
+    "label": "Waterloo Park Silver Lake",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      830,
+      1070
+    ],
+    "eye": [
+      830,
+      "stand",
+      1070
+    ],
+    "at": [
+      745,
+      -8,
+      1025
+    ],
+    "fov": 46
+  },
+  {
+    "id": "11-ion-laurier-waterloo-park",
+    "file": "docs/park-audit/11-ion-laurier-waterloo-park.png",
+    "label": "Waterloo",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      640,
+      590
+    ],
+    "eye": [
+      640,
+      "stand",
+      590
+    ],
+    "at": [
+      585,
+      2,
+      545
+    ],
+    "fov": 40
+  },
+  {
+    "id": "12-west-lawns-trees",
+    "file": "docs/park-audit/12-west-lawns-trees.png",
+    "label": "Waterloo Park Hilltop",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      240,
+      780
+    ],
+    "eye": [
+      280,
+      "stand",
+      760
+    ],
+    "at": [
+      120,
+      1,
+      790
+    ],
+    "fov": 55
+  },
+  {
+    "id": "13-mobile-laurel-trail",
+    "file": "docs/park-audit/13-mobile-laurel-trail.png",
+    "label": "Waterloo Park Eby Farm Playground",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      730,
+      860
+    ],
+    "eye": [
+      730,
+      "stand",
+      860
+    ],
+    "at": [
+      780,
+      -4,
+      980
+    ],
+    "fov": 63
+  },
+  {
+    "id": "14-mobile-splash-pad",
+    "file": "docs/park-audit/14-mobile-splash-pad.png",
+    "label": "Waterloo Park West",
+    "ready": true,
+    "missing": [],
+    "stand": [
+      520,
+      905
+    ],
+    "eye": [
+      520,
+      "stand",
+      905
+    ],
+    "at": [
+      496,
+      -8,
+      912
+    ],
+    "fov": 63
+  }
+]
