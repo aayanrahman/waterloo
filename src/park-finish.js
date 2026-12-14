@@ -1,7 +1,7 @@
 import * as T from "three";
 import { glazing } from "./glazing.js";
 import { canvas } from "./build.js";
-import { waterSurface, creekTime } from "./water-surface.js";
+import { waterSurface, creekTime, fountainAt } from "./water-surface.js";
 
 // Existing scanned materials use metre repeats. The GLBs contain no
 // duplicate texture images, only metres divided by the capture width.
@@ -193,6 +193,14 @@ export function silverFountains(group) {
   const cx = 889.77,
     cz = 970.1,
     a = Math.atan2(4.75, 36.8);
+  fountainAt.value.set([
+    cx,
+    cz,
+    3,
+    cx + 36.48 * Math.sin(a),
+    cz + 36.48 * Math.cos(a),
+    10,
+  ]);
   const jet = (u, y, z, h, r, n) => {
     const x = cx + u * Math.cos(a) + z * Math.sin(a);
     const d = cz - u * Math.sin(a) + z * Math.cos(a);
